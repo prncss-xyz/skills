@@ -30,6 +30,6 @@ When nothing remains, draft the plan: the desired outcome, scope (in and out), a
 
 Before saving, dispatch a reviewer subagent with the user's task, the draft, and relevant evidence. Ask it to check factual accuracy against the codebase and libraries, scope (nothing missing, nothing unrelated added), internal consistency, and simplicity, and to separate verified errors from uncertainty and preferences, citing the affected section and evidence. Fix valid findings; if one needs a new decision, return to the interview for it.
 
-Write the plan to the suggested file or, if unspecified, `plan.md` in the artifacts directory. End by reporting the plan's path and suggesting to run `decompose` on it.
+Write the plan to the suggested file or, if unspecified, `plan.md` in the artifacts directory. End by reporting the plan's path. Suggest running `decompose` on it only when the work is too large or too ordered to implement in one pass, for example when it has several outcomes that must land in sequence or needs temporary scaffolding.
 
 $@
