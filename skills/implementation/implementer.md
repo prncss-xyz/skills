@@ -38,6 +38,7 @@ Return an evidence handoff in your response from the first run. It supplies the 
 - whether the task diff adds dependencies or changes validation enforcement, with the inspected scope and evidence, including evidence when neither occurs
 - incomplete or deferred work, including pre-existing issues outside the task, with location evidence and why each is out of scope
 - decisions requiring user approval
+- design choices the plan and task left open that you made yourself, each with the option taken and the alternatives
 
 Identify the baseline and reported code state using a snapshot reference or content fingerprint covering tracked and untracked task files; HEAD alone does not identify uncommitted contents. Tie validation results to the state they checked.
 
