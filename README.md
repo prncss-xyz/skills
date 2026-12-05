@@ -8,7 +8,7 @@ This is my personal skills repo. It's tightly coupled with [my agentic control p
   - plannify is mostly grilling
   - implementation-writer was initially based on pr
   - some parts of review are in my review skill
-  - domain-modeling, retro, and research are mostly as-is
+  - domain-modeling, retro, research, and writing-for-agents are mostly as-is
 - [pstack](https://github.com/cursor/plugins/blob/main/pstack/skills)
   - the principles:
     - laziness-protocol, make-operations-idempotent, model-the-domain, subtract-before-you-add, test-behavior-not-implementation
