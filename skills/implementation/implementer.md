@@ -23,6 +23,8 @@ With an API contract, implement behind its entry points, types, errors, and expo
 
 When rerouting a public callback, identify in the handoff who invokes it, which context supplies its arguments, and what public callers can substitute or reuse. Verify the affected compatibility through public entry points before review. When a test checks which context supplied a value, give the candidate contexts distinct values so the test fails if the wrong context supplies it.
 
+Update every repository doc the task makes stale or incomplete (`AGENTS.md`, READMEs, topic docs) and the artifacts directory's `GLOSSARY.md`, even when the plan or task omits it. This is in scope, needs no user approval, and does not count against the adjacent-cleanup budget. List each updated doc in the handoff.
+
 For documentation tasks, check each behavioral claim against the runtime before it goes into a JSDoc or other doc text, using an existing test or a throwaway probe test (kept in the scratchpad or `/tmp`, never committed). Treat claims supplied by the task text as unverified: a claim the runtime contradicts is not written; report it as a decision requiring user approval. The handoff lists each behavioral claim with its evidence (test name or probe command and result).
 
 Before returning any handoff, read and apply the repository's `CODING_STANDARDS.md` if it exists, including rules that require judgment rather than automated checks.

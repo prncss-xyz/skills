@@ -10,7 +10,7 @@ Interview the user relentlessly, mapping the work as a **design tree** where eve
 
 Decisions are the user's; facts are yours. When a question needs a fact from the environment, dispatch a subagent instead of asking — one exploring the codebase for local files, patterns, constraints, tests and integration points; one researching external docs and ecosystem context. Give each a specific prompt and ask for concise findings citing `path:line` or source URLs, separating what was verified from what was inferred, noting contradictions, and listing only the open questions that affect the design. If subagents can load skills, point the research one at the `research` skill. A running subagent only blocks the questions downstream of it; ask the rest of the frontier now.
 
-Throughout the interview, follow the `domain-modeling` skill: challenge terms against `GLOSSARY.md` when it exists, sharpen fuzzy language, and record resolved terms and topic docs as they crystallise.
+Throughout the interview, follow the `domain-modeling` skill: challenge terms against the artifacts directory's `GLOSSARY.md` when it exists, sharpen fuzzy language, and record resolved terms and topic docs as they crystallise.
 
 Make sure these branches exist where relevant — they are the decisions most often left for the implementer to discover:
 
@@ -23,6 +23,8 @@ Make sure these branches exist where relevant — they are the decisions most of
 - **Prefactoring**: whether restructuring existing code first would make the change easier — raise it only when scouted evidence supports it.
 
 Skip branches that don't apply.
+
+Updating documentation the change makes stale or incomplete (`AGENTS.md`, READMEs, topic docs, and other docs in the repository, plus the artifacts directory's `GLOSSARY.md`) is always in scope. Never ask the user to approve it; list the affected files in the plan's scope instead.
 
 When the frontier is empty, ask: what design decision would the implementer otherwise have to make alone? Each answer is a missing branch — add it to the tree and keep going.
 

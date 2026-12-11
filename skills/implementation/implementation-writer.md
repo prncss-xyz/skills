@@ -67,7 +67,7 @@ Use this template for writing the implementation report:
 
 ## Sections
 
-Skip all preambles and keep prose brief. Use the user's domain language from `GLOSSARY.md`.
+Skip all preambles and keep prose brief. Use the user's domain language from `GLOSSARY.md` in the artifacts directory named in `AGENTS.md`.
 
 ### Summary
 

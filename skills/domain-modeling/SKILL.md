@@ -9,16 +9,20 @@ Actively build and sharpen the project's domain model as you design. This is the
 
 ## File structure
 
-The repo has a single glossary and one doc per topic:
+The project has a single glossary, kept with the project's artifact files rather than in the repo: `GLOSSARY.md` at the root of the artifacts directory named in `AGENTS.md`, never in a task's subdirectory. If `AGENTS.md` names no artifacts directory, ask the user where it is. Topic docs live in the repo, one per topic:
 
 ```
-/
-├── GLOSSARY.md
+<artifacts directory>/
+└── GLOSSARY.md
+
+<repo>/
 ├── docs/
 │   ├── event-sourced-orders.md
 │   └── postgres-for-write-model.md
 └── src/
 ```
+
+Never create or keep a `GLOSSARY.md` in the repo. If one exists there, move its terms into the artifacts glossary and delete the repo copy.
 
 Create files lazily: only when you have something to write. If no `GLOSSARY.md` exists, create one when the first term is resolved. If no `docs/` exists, create it when the first topic doc is needed.
 

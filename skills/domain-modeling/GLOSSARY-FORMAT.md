@@ -31,4 +31,4 @@ _Avoid_: Client, buyer, account
 
 ## Location
 
-There is always exactly one `GLOSSARY.md`, at the repo root. If it doesn't exist, create it lazily when the first term is resolved.
+There is always exactly one `GLOSSARY.md`, at the root of the artifacts directory named in `AGENTS.md`, never in the repo. If it doesn't exist, create it lazily when the first term is resolved.
