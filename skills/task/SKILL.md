@@ -1,0 +1,113 @@
+---
+name: task
+description: Create, block, cancel, or unblock artifact tasks shown in the neoplane task panel. Use when asked to create, file, queue, or schedule a task, todo, or follow-up, or to block, cancel, resume, or unblock one.
+---
+
+Manage tasks in the artifacts tree. A task is a markdown file, and its state lives in files beside it; the neoplane task panel watches the tree and picks changes up on its own, so writing the files is the whole job. Steps create git branches and worktrees when a task runs, so leave git untouched.
+
+The artifacts root is `~/projects/notes/main/dev/artifacts`. Tasks for a project live under `<root>/<project>/`, where `<project>` is the directory name directly under `~/projects` (for `~/projects/nvim/main` it is `nvim`). Related tasks can be grouped in subdirectories (for example `<root>/utils-mono/stores/`).
+
+A task has one of two shapes:
+
+- **Directory task**: `<dir>/<name>/task.md`. Its companion files (step outputs such as `plan.md`, `implementation.md`, `merged.txt`, and block markers) sit inside `<name>/`. Steps and auto steps run on directory tasks.
+- **Flat task**: `<dir>/<name>.task.md`. A short todo or note. Its companion files sit beside it, prefixed with `<name>.`.
+
+The panel config, `~/projects/nvim/main/lua/plugins/neoplane/config.lua`, is the source of truth for statuses (`tasks.status`), steps (`steps`), and agents (`agents`).
+
+## Create
+
+Unless told otherwise, put the task under the project of the current working directory, or beside the plan or task it derives from. Pick the directory shape when the task will gather step outputs or run steps, the flat shape otherwise. A name exists in one shape only per directory; both shapes with the same name show up as `ERROR:DUPLICATE`.
+
+### Name
+
+`<name>` is `<number> <title>` or just `<title>`.
+
+- `<title>` is the source of the commit message and branch name, so keep it to 1–4 lowercase words, spaces allowed. Coding titles start with a conventional commit prefix (`feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `build`, `ci`, `style`, `revert`); without one, `feat` is assumed. Non-coding titles start with `todo`; it is not a recognised prefix, so such a task would be committed as `feat`. Give `todo` tasks no steps that commit. Examples: `feat dark mode`, `fix search`, `todo meeting amanda`.
+- `<number>` is optional and orders siblings: one or more digit groups separated by single spaces (`01`, `015`, `0 0`, `0 05`), using only digits and spaces. It is stripped when deriving the commit message and branch name, so its shape can change freely. Example series: `01 feat parser`, `02 feat printer`.
+
+If the name already exists in the directory, append `-000`, `-001`, … to the title.
+
+### Order
+
+Auto mode runs sibling tasks in byte-wise order of their names (plain string comparison, like `LC_ALL=C sort`; no numeric parsing), and runs a task's subtasks before the task itself. Space < digits < uppercase < lowercase, so `0 x` < `00 a` and `05` > `0 x`.
+
+Existing names are fixed; place a new task by choosing its number only, unique among its siblings:
+
+- **After the last task `L`:** increment `L`'s number keeping its width (`03` → `04`, `09` → `10`). If it can't grow without widening (`99`), append a digit (`995`).
+- **Before the first task `F`:** prefix `F`'s number with `0 ` (`00 a` → `0 00 x`, `0 x` → `0 0 x`). If `F` has no number, use `0`.
+- **Between adjacent tasks `A` and `B`:** take the middle unused number at the same width if there is one (`01` and `05` → `03`). Otherwise append a digit directly to `A`'s last digit group, with no space (`01` and `02` → `015`, `0 0` and `0 1` → `0 05`, `015` and `02` → `0155`); `01 5 x` would sort before `01 a`.
+
+Before creating the task, check that it lands where intended:
+
+```sh
+printf '%s\n' "00 a" "0 00 x" "01 b" | LC_ALL=C sort
+```
+
+### Contents
+
+Decide where the description goes:
+
+- **Ready to implement**: the task is detailed enough to be implemented as is. Make it a directory task and write the description to `<name>/plan.md`. Leave out `task.md`, or, when frontmatter is needed, write a `task.md` that holds only the frontmatter and an empty body.
+- **Needs clarification**: the task still needs clarification work with the user. Write the description in `task.md` (or `<name>.task.md`).
+
+A `task.md` with a description looks like this:
+
+```markdown
+---
+status: ready
+dependencies:
+  - ./01 feat parser.task.md
+auto: implementation:claude
+---
+
+# Outcome stated in one line
+
+What to do, with links to the relevant plan, files, and prerequisites, so the task can be understood without this conversation.
+```
+
+`plan.md` takes the same body, without frontmatter. All frontmatter fields are optional; omit the frontmatter block entirely when none apply.
+
+- `status`: one of the names in `tasks.status`. Defaults to `ready`; use `inbox` for things the user still has to triage. An unknown value shows up as `ERROR:UNKNOWN TAG`.
+- `dependencies`: tasks that must reach `done` first. While one is not done, a task whose status is before `blocked` is shown as `blocked`. Each entry is the path of the dependency's task file, written as `./…` (relative to the task's own directory: the `<name>/` folder for a directory task, the containing folder for a flat task; `..` is not allowed), `~/…`, an absolute path, or a path relative to `~/projects/notes/main` (for example `dev/artifacts/nvim/feat x/task.md`). To depend on a sibling directory task, use the `~/` form. Cycles show up as `ERROR:CIRCULAR DEPENENCIES`.
+- `auto`: `<step>` or `<step>:<variant>`, the step auto mode runs on this task. Step names are the `name`s in `steps`; a variant is an agent name from `agents` and defaults to the step's first variant. Set it only when asked to queue the task for automatic execution.
+
+## Block
+
+A task can carry several block reasons at once. Each active reason is a marker file, `<reason>.blocked.md` (flat task: `<name>.<reason>.blocked.md`). While any reason is active, automatic steps skip the task and the panel shows it as `blocked`. Task files and step outputs stay as they are.
+
+`<reason>` is a lowercase slug: spaces and punctuation become single dashes (`waiting on api` → `waiting-on-api`). Before blocking, delete `<reason>.unblocked.md` if it exists, so the reason becomes active again. Write the marker with the current UTC time in both timestamps (`date -u +%Y-%m-%dT%H:%M:%SZ`):
+
+```markdown
+---
+created: 2026-12-17T14:03:00Z
+checked: 2026-12-17T14:03:00Z
+---
+
+Waiting on api
+
+Brief, specific explanation of what blocks the task and what would lift it.
+```
+
+The first body line names the reason; the rest explains it.
+
+## Unblock
+
+Unblock a reason by writing `<reason>.unblocked.md` (flat task: `<name>.<reason>.unblocked.md`) beside its `.blocked.md`, which stays as history:
+
+```markdown
+---
+created: 2026-12-17T16:40:00Z
+---
+
+What changed so the task can proceed.
+```
+
+The task returns to its own status once no reason remains active and its `dependencies` are done.
+
+## Cancel
+
+Cancelling is final: the task is dropped for good, never resumed. Write `cancellation.md` (flat task: `<name>.cancellation.md`) with a brief, specific Markdown explanation of why the task is dropped. The task keeps its other files as a record. The panel shows it as `aborted`, and the `remove-worktree` step fires automatically to offer removing its worktree.
+
+## Report
+
+List the paths of the files you created, edited, or deleted. For a created task, give its status and dependencies; for a block or unblock, give the reason and its explanation; for a cancel, give the explanation and each dependent with what you changed or left for the user.

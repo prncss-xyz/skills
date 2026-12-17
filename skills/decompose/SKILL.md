@@ -4,7 +4,7 @@ description: Decompose a high level plan into one task per slice
 disable-model-invocation: true
 ---
 
-Decompose the task supplied with this invocation into slices, creating one task per slice with the `create-task` skill. The task is usually a path to a design plan (such as the `plan.md` produced by the plannifier); read it first, and create the tasks beside it as directory tasks named `<number> <title>`, numbered `01`, `02`, … in slice order. Before planning, check whether a numbered task already exists there; if one does, report it and stop. The deliverable is the tasks; implementation happens in separate invocations, one per task.
+Decompose the task supplied with this invocation into slices, creating one task per slice with the `task` skill. The task is usually a path to a design plan (such as the `plan.md` produced by the plannifier); read it first, and create the tasks beside it as directory tasks named `<number> <title>`, numbered `01`, `02`, … in slice order. Before planning, check whether a numbered task already exists there; if one does, report it and stop. The deliverable is the tasks; implementation happens in separate invocations, one per task.
 
 ## Respect the design
 
@@ -42,4 +42,4 @@ Place slices with dependencies first, then any ordering the plan requires; other
 
 Before creating the tasks, check that every requested outcome and gate is covered by some criterion, the order holds, every criterion is observable and states its verification, and each slice is small enough to implement and review on its own.
 
-Create the tasks and report them as `create-task` describes, along with any open questions.
+Create the tasks and report them as the `task` skill describes, along with any open questions.
