@@ -47,7 +47,7 @@ printf '%s\n' "00 a" "0 00 x" "01 b" | LC_ALL=C sort
 
 Decide where the description goes:
 
-- **Ready to implement**: the task is detailed enough to be implemented as is. Make it a directory task and write the description to `<name>/plan.md`. Leave out `task.md`, or, when frontmatter is needed, write a `task.md` that holds only the frontmatter and an empty body.
+- **Ready to implement**: the task is detailed enough to be implemented as is. Make it a directory task: write the description to `<name>/plan.md`, and always write `<name>/task.md` with an empty body, holding only the frontmatter (an empty file when no field applies).
 - **Needs clarification**: the task still needs clarification work with the user. Write the description in `task.md` (or `<name>.task.md`).
 
 A `task.md` with a description looks like this:
