@@ -20,6 +20,8 @@ Bold names here and below are Fowler code smells (_Refactoring_, ch.3).
 
 - **Mysterious Name**: clarify function, variable, or type names that obscure purpose.
 - Name a boolean flag that is only tested negatively for its antonym, inverting its meaning.
+- Reserve verb prefixes such as `is`, `has`, `should`, `can`, `was`, `did`, `will`, `needs` for names of boolean-returning callables: functions, methods, getter methods invoked with call syntax, and variables, fields, parameters, or callbacks holding a predicate function (`const isEven = n => n % 2 === 0`).
+- Do not use those prefixes on boolean-valued variables, fields, or properties, including accessor properties read like fields (`get isOpen()`, Python `@property`). Rename without the prefix, for example `isVisible` to `visible` and `hasChildren` to `childrenPresent`.
 - Reduce unnecessary nesting and simplify control flow.
 - Replace overly clever or dense expressions with explicit, readable code.
 - When statement order does not matter, group conceptually related statements.
