@@ -7,16 +7,18 @@ Manage tasks in the artifacts tree. A task is a markdown file, and its state liv
 
 The artifacts root is `~/projects/notes/main/dev/artifacts`. Tasks for a project live under `<root>/<project>/`, where `<project>` is the directory name directly under `~/projects` (for `~/projects/nvim/main` it is `nvim`). Related tasks can be grouped in subdirectories (for example `<root>/utils-mono/stores/`).
 
+A directory task's branch comes from its path below the project: a hash of its parent directories plus a slug of its title without the number prefix. A directory task directly under `<root>/<project>/` has no parent directory, so it belongs to the default branch and steps that fork (`fork = "fork"` or `"required"` in `steps`, such as `implementation`) are unavailable on it. A task that will run such steps sits at least one group directory deep, for example `<root>/<project>/misc/<name>/`. Renaming the task, or moving or renaming a directory above it, changes its branch; changing only its number does not. A flat task has no branch of its own: it uses the branch of the directory task containing it, or the default branch when none does.
+
 A task has one of two shapes:
 
-- **Directory task**: `<dir>/<name>/task.md`. Its companion files (step outputs such as `plan.md`, `implementation.md`, `merged.txt`, and block markers) sit inside `<name>/`. Steps and auto steps run on directory tasks.
+- **Directory task**: `<dir>/<name>/task.md`. Its companion files (step outputs such as `plan.md`, `implementation.md`, `merged.txt`, and block markers) sit inside `<name>/`. Steps and auto steps run on directory tasks; steps that fork also need the task in a group directory.
 - **Flat task**: `<dir>/<name>.task.md`. A short todo or note. Its companion files sit beside it, prefixed with `<name>.`.
 
 The panel config, `~/projects/nvim/main/lua/plugins/neoplane/config.lua`, is the source of truth for statuses (`tasks.status`), steps (`steps`), and agents (`agents`).
 
 ## Create
 
-Unless told otherwise, put the task under the project of the current working directory, or beside the plan or task it derives from. Pick the directory shape when the task will gather step outputs or run steps, the flat shape otherwise. A name exists in one shape only per directory; both shapes with the same name show up as `ERROR:DUPLICATE`.
+Unless told otherwise, put the task in a group directory under the project of the current working directory: an existing group that fits, otherwise `misc/`. Beside the plan or task it derives from also works, provided that is at least one group deep. Pick the directory shape when the task will gather step outputs or run steps, the flat shape otherwise. A name exists in one shape only per directory; both shapes with the same name show up as `ERROR:DUPLICATE`.
 
 ### Name
 
