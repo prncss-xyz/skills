@@ -51,8 +51,7 @@ Wait for every reviewer to finish. A reviewer that failed, or was skipped, is re
 
 Deduplicate overlapping findings, reject scope expansion, and classify each as:
 
-- **fix now**: supported by evidence, worth addressing, and within the approved scope without requiring a new user decision.
-- **needs user decision**: requires a product, API, architecture, or scope choice beyond existing approval.
+- **fix now**: supported by evidence, worth addressing, and within the approved scope without requiring a new user decision. **needs user decision**: requires a product, API, architecture, or scope choice beyond existing approval.
 - **optional or deferred**: valid but nonessential or postponed under the calling workflow's rules; state why.
 - **rejected**: unsupported, inapplicable, or scope expansion; state why. A supplied adjacent cleanup that meets the calling workflow's stated allowance is not scope expansion.
 

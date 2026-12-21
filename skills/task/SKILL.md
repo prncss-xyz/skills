@@ -1,6 +1,6 @@
 ---
 name: task
-description: Create, block, cancel, or unblock artifact tasks shown in the neoplane task panel. Use when asked to create, file, queue, or schedule a task, todo, or follow-up, or to block, cancel, resume, or unblock one.
+description: Create, block, cancel, or unblock artifact tasks shown in the neoplane task panel. Use when asked to create, file, or defer a task, todo, or follow-up, or to block, cancel, resume, or unblock one.
 ---
 
 Manage tasks in the artifacts tree. A task is a markdown file, and its state lives in files beside it; the neoplane task panel watches the tree and picks changes up on its own, so writing the files is the whole job. Steps create git branches and worktrees when a task runs, so leave git untouched.
@@ -11,10 +11,10 @@ A directory task's branch comes from its path below the project: a hash of its p
 
 A task has one of two shapes:
 
-- **Directory task**: `<dir>/<name>/task.md`. Its companion files (step outputs such as `plan.md`, `implementation.md`, `merged.txt`, and block markers) sit inside `<name>/`. Steps and auto steps run on directory tasks; steps that fork also need the task in a group directory.
+- **Directory task**: `<dir>/<name>/task.md`. Its companion files (step outputs such as `plan.md`, `implementation.md`, `merged.txt`, and block markers) sit inside `<name>/`. Steps run on directory tasks; steps that fork also need the task in a group directory.
 - **Flat task**: `<dir>/<name>.task.md`. A short todo or note. Its companion files sit beside it, prefixed with `<name>.`.
 
-The panel config, `~/projects/nvim/main/lua/plugins/neoplane/config.lua`, is the source of truth for statuses (`tasks.status`), steps (`steps`), and agents (`agents`).
+The panel config, `~/projects/nvim/main/lua/plugins/neoplane/config.lua`, is the source of truth for statuses (`tasks.status`) and steps (`steps`).
 
 ## Create
 
@@ -31,7 +31,7 @@ If the name already exists in the directory, append `-000`, `-001`, … to the t
 
 ### Order
 
-Auto mode runs sibling tasks in byte-wise order of their names (plain string comparison, like `LC_ALL=C sort`; no numeric parsing), and runs a task's subtasks before the task itself. Space < digits < uppercase < lowercase, so `0 x` < `00 a` and `05` > `0 x`.
+Sibling tasks run in byte-wise order of their names (plain string comparison, like `LC_ALL=C sort`; no numeric parsing), and a task's subtasks run before the task itself. Space < digits < uppercase < lowercase, so `0 x` < `00 a` and `05` > `0 x`.
 
 Existing names are fixed; place a new task by choosing its number only, unique among its siblings:
 
@@ -56,10 +56,9 @@ A `task.md` with a description looks like this:
 
 ```markdown
 ---
-status: ready
+status: deferred
 dependencies:
   - ./01 feat parser.task.md
-auto: implementation:claude
 ---
 
 # Outcome stated in one line
@@ -67,11 +66,10 @@ auto: implementation:claude
 What to do, with links to the relevant plan, files, and prerequisites, so the task can be understood without this conversation.
 ```
 
-`plan.md` takes the same body, without frontmatter. All frontmatter fields are optional; omit the frontmatter block entirely when none apply.
+`plan.md` takes the same body, without frontmatter. Write a frontmatter field only when the user asks for it or a rule below calls for it; otherwise omit the frontmatter block entirely.
 
-- `status`: one of the names in `tasks.status`. Defaults to `ready`; use `inbox` for things the user still has to triage. An unknown value shows up as `ERROR:UNKNOWN TAG`.
+- `status`: one of the names in `tasks.status`; an unknown value shows up as `ERROR:UNKNOWN TAG`. Write `status: deferred` for a task the user wants deferred, and another status only when the user names it. Otherwise leave `status` out.
 - `dependencies`: tasks that must reach `done` first. While one is not done, a task whose status is before `blocked` is shown as `blocked`. Each entry is the path of the dependency's task file, written as `./…` (relative to the task's own directory: the `<name>/` folder for a directory task, the containing folder for a flat task; `..` is not allowed), `~/…`, an absolute path, or a path relative to `~/projects/notes/main` (for example `dev/artifacts/nvim/feat x/task.md`). To depend on a sibling directory task, use the `~/` form. Cycles show up as `ERROR:CIRCULAR DEPENENCIES`.
-- `auto`: `<step>` or `<step>:<variant>`, the step auto mode runs on this task. Step names are the `name`s in `steps`; a variant is an agent name from `agents` and defaults to the step's first variant. Set it only when asked to queue the task for automatic execution.
 
 ## Block
 
