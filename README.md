@@ -12,3 +12,22 @@ This is my personal skills repo. It's tightly coupled with [my agentic control p
 - [pstack](https://github.com/cursor/plugins/blob/main/pstack/skills)
   - the principles:
     - laziness-protocol, make-operations-idempotent, model-the-domain, subtract-before-you-add, test-behavior-not-implementation
+
+## Repository preconditions for `implementation`
+
+The `implementation` skill assumes the target repository has:
+
+- **A clean working tree and at least one commit** when the skill starts. The implementer stages every task change, so the index must hold nothing else, and diffs are taken against `HEAD`.
+- **Git 2.36 or later**, for `git hook run`.
+- **An `AGENTS.md` that names the artifacts directory**, where the project `GLOSSARY.md` lives.
+
+Optional, used when present:
+
+- **`CODING_STANDARDS.md`** for judgment rules the linter cannot check.
+- **A pre-commit hook**, found through `core.hooksPath`. Its staged-file step (for example `vp staged`) runs before every implementer handoff and at the start of every review round; the whole hook runs once, at final validation, and again on the final commit. For this to work well:
+  - Keep the staged-file step a separate, fast command that can run alone, and leave slow checks (build, e2e) to the rest of the hook.
+  - Put every fast check into the staged-file step (lint, format, type check of the changed files): a failure the rest of the hook catches only surfaces at final validation, after review.
+  - Let the staged-file step re-stage what it fixes (lint-staged and `vp staged` do).
+  - Make the hook fail on every diagnostic the agent should fix, warnings included.
+  - Print fixing guidance next to the diagnostics; the implementer follows it and the precommit reviewer quotes it verbatim.
+  - Keep the hook non-interactive.

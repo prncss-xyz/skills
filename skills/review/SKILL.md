@@ -13,7 +13,8 @@ All optional:
 - **Fixed point**: a Git reference (commit SHA, branch, tag, `main`, `HEAD~5`), resolved once to a commit SHA.
 - **Intent**: a spec path, ticket URL, or task description stating what the change is meant to do. If none is supplied, look for a relevant `plan.md` in the artifacts directory; if several are plausible, ask the user.
 - **Settled decisions**: a supplied `settled.md`, or one beside the task or plan supplied as intent. Treat its scoped decisions as binding, subject to the task and any approved contract; the calling implementation workflow owns updates to it.
-- **Previous snapshot**: a tree SHA returned by an earlier round of this review over the same uncommitted scope.
+- **Previous snapshot**: a tree SHA returned by an earlier round of this review over the same uncommitted scope, with that round's classified findings.
+- **Hook scope**: `full` (the default) runs the whole pre-commit hook; `staged` runs only its staged-file step, for callers that stage the reviewed changes and run the whole hook at their final validation.
 
 ## Pin the scope
 
@@ -26,13 +27,13 @@ Retain the selected scope type and SHAs throudghout the review. After the hook, 
 
 ## Run reviewers
 
-Launch each reviewer as a fresh `reviewer` subagent. Give each subagent its own instruction file below to read and follow:
+Launch each reviewer as a fresh `reviewer` subagent. Give each subagent its own instruction file below to read and follow, and choose its model with [model-selection](../model-selection/SKILL.md) at the weight given:
 
-1. [precommit-reviewer.md](./precommit-reviewer.md) — run it alone first. Only the hook may modify project files; the reviewer must not edit them directly. Then refresh the scope as described above.
-2. Launch one subagent per file in a single parallel run:
-   - [correctness-reviewer.md](./correctness-reviewer.md)
-   - [maintainability-reviewer.md](./maintainability-reviewer.md)
-   - [intention-reviewer.md](./intention-reviewer.md), only when an intent is available
+1. [precommit-reviewer.md](./precommit-reviewer.md), low weight, with the hook scope — run it alone first. Only the hook may modify project files; the reviewer must not edit them directly. Then refresh the scope as described above.
+2. With a previous snapshot, when the delta stays inside the previous round's scope (it adds or changes no other file) and changes at most about 100 lines, launch only [delta-reviewer.md](./delta-reviewer.md), medium weight. Otherwise launch one subagent per file in a single parallel run:
+   - [correctness-reviewer.md](./correctness-reviewer.md), high weight
+   - [maintainability-reviewer.md](./maintainability-reviewer.md), medium weight
+   - [intention-reviewer.md](./intention-reviewer.md), medium weight, only when an intent is available
 
 Give every reviewer the pinned scope commands, the untracked file list or commit list, the intent if any, and the settled decisions if present. Pass the hook's validation results and coverage to the parallel reviewers. With a delta, also give them its command and the previous round's findings, and tell them to review the delta, reading the rest of the scope only where the delta affects it. Tell each to inspect the repository at the pinned scope and follow these shared rules:
 

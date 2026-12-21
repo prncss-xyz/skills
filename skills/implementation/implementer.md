@@ -27,14 +27,16 @@ Update every repository doc the task makes stale or incomplete (`AGENTS.md`, REA
 
 For documentation tasks, check each behavioral claim against the runtime before it goes into a JSDoc or other doc text, using an existing test or a throwaway probe test (kept in the scratchpad or `/tmp`, never committed). Treat claims supplied by the task text as unverified: a claim the runtime contradicts is not written; report it as a decision requiring user approval. The handoff lists each behavioral claim with its evidence (test name or probe command and result).
 
-Before returning any handoff, read and apply the repository's `CODING_STANDARDS.md` if it exists, including rules that require judgment rather than automated checks.
+Before returning any handoff, read and apply the repository's `CODING_STANDARDS.md` if it exists, including rules that require judgment rather than automated checks. Then read and apply the review stack files matching the change in [../review/stacks/](../review/stacks/), as the maintainability reviewer selects them; they are defaults that repository rules override.
+
+Before returning any handoff, stage every task change with `git add -A`; the tree started clean, so the index holds only task changes. When the repository has a pre-commit hook (`git rev-parse --git-path hooks/pre-commit`), read it and run its staged-file step (for example `vp staged`), or the whole hook when it has no separable staged-file step. Run the whole hook with `git hook run pre-commit` once, at final validation. Fix what the hook reports and follow guidance its output gives as you would `CODING_STANDARDS.md`; when that guidance conflicts with the task's scope edges, contract, or `settled.md`, report the conflict instead of applying it. Files the hook fixes are task changes: restage them, rerun the step until it passes, and report the command, exit status, and modified files.
 
 Return an evidence handoff in your response from the first run. It supplies the implementation evidence for the final report; do not write a separate report file. Include:
 
 - a brief implementation explanation and the smallest useful diagram, diff sketch, or tree, with source references
 - each acceptance criterion mapped to its implementation and verification, including contract tests when present
 - before/after evidence, exact validation commands and results, and artifact paths where applicable; identify missing before evidence rather than reconstructing it
-- for each supplied finding, the changed lines it produced as command output (`git diff -U0 -- <path>`, or `grep -n` for untracked or out-of-repo files), not a description; include that output inline in the response, never by reference to earlier output or to a command the orchestrator would have to rerun
+- for each supplied finding, the changed lines it produced as command output (`git diff HEAD -U0 -- <path>`, or `grep -n` for untracked or out-of-repo files), not a description; include that output inline in the response, never by reference to earlier output or to a command the orchestrator would have to rerun
 - changed files and unverified behavior, assumptions, platforms, or environments, with reasons and how they could be verified
 - rollback cost, affected behaviors and consumers, shared-contract effects, and required coordination, with location evidence supporting each assessment
 - whether the task diff adds dependencies or changes validation enforcement, with the inspected scope and evidence, including evidence when neither occurs
