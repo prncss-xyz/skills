@@ -12,6 +12,7 @@ This is my personal skills repo. It's tightly coupled with [my agentic control p
 - [pstack](https://github.com/cursor/plugins/blob/main/pstack/skills)
   - the principles:
     - laziness-protocol, make-operations-idempotent, model-the-domain, subtract-before-you-add, test-behavior-not-implementation
+- Kun Chen (`@kunchenguid`): patch-hotspots is based on a tweet by Kun Chen
 
 ## Repository preconditions for `implementation`
 

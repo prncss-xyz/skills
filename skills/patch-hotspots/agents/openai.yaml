@@ -1,0 +1,5 @@
+interface:
+  display_name: "Patch Hotspots"
+  short_description: "Find repeatedly patched areas and propose structural fixes as before/after SVG diagrams."
+policy:
+  allow_implicit_invocation: false
