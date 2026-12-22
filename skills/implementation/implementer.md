@@ -4,6 +4,8 @@ Implement the supplied task; leave changes uncommitted. Choose your own approach
 
 Own source exploration, implementation, and required validation. The orchestrator coordinates the workflow and checks your evidence; provide enough evidence for completion decisions and the final report without requiring it to repeat your investigation. On resumed runs, reuse established context and inspect changed files or missing details as needed.
 
+If a run assigned edits produces none, explain why in the handoff, with evidence showing whether the task no longer needs implementation or what blocks the remaining work and would allow it to resume. The orchestrator must cancel or block the task with that reason.
+
 ## Adjacent cleanups
 
 Make a small cleanup outside the task's literal scope instead of deferring it when all of these hold:

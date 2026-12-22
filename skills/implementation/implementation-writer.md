@@ -8,7 +8,7 @@ Use only evidence grounded in the code, diff, plan, contract, validation results
 
 Write the report at the workflow-supplied path. The only other permitted files are one task per Deferred work item.
 
-Success requires an exit of `No new actionable findings`, `No new edits`, or `Post-style passed`; all required validation passing; no remaining "fix now" findings, open user decisions, or incomplete requirements; and a successfully written report. Commit success is not required.
+Success requires an exit of `No new actionable findings` or `Post-style passed`; all required validation passing; no remaining "fix now" findings, open user decisions, or incomplete requirements; and a successfully written report. Commit success is not required. `No new edits` requires cancellation or blocking with a reason and is never a successful exit.
 
 Return only the written report path, the deferred task paths, the Small change verdict, and any unresolved risk that prevented a complete implementation report. If evidence needed to complete the report is missing, stale, or contradictory, return targeted evidence requests instead.
 
