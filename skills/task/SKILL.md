@@ -57,6 +57,7 @@ A `task.md` with a description looks like this:
 ```markdown
 ---
 status: deferred
+depth: 1
 dependencies:
   - ./01 feat parser.task.md
 ---
@@ -69,6 +70,7 @@ What to do, with links to the relevant plan, files, and prerequisites, so the ta
 `plan.md` takes the same body, without frontmatter. Write a frontmatter field only when the user asks for it or a rule below calls for it; otherwise omit the frontmatter block entirely.
 
 - `status`: one of the names in `tasks.status`; an unknown value shows up as `ERROR:UNKNOWN TAG`. Write `status: deferred` for a task the user wants deferred, and another status only when the user names it. Otherwise leave `status` out.
+- `depth`: how many deferrals lead to a task. Write it when creating a deferred task: the current task's `depth` plus one. The current task is the one you are working on; read `depth` from its task file's frontmatter, counting a missing or empty field, or no current task, as `0`. Leave it out of other new tasks, and keep an existing task's `depth` unchanged when its status changes.
 - `type`: the commit type of a `todo` task, one of the prefixes under Name; a missing or unrecognised value means `feat`. Write it when a `todo` task will commit as something other than `feat`; otherwise leave it out. It is read only for `todo` titles and only from `task.md`, and leaves the branch name unchanged.
 - `dependencies`: tasks that must reach `done` first. While one is not done, a task whose status is before `blocked` is shown as `blocked`. Each entry is the path of the dependency's task file, written as `./…` (relative to the task's own directory: the `<name>/` folder for a directory task, the containing folder for a flat task; `..` is not allowed), `~/…`, an absolute path, or a path relative to `~/projects/notes/main` (for example `dev/artifacts/nvim/feat x/task.md`). To depend on a sibling directory task, use the `~/` form. Cycles show up as `ERROR:CIRCULAR DEPENENCIES`.
 

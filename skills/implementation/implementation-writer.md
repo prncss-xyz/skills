@@ -120,11 +120,12 @@ Retain the workflow's accumulated incomplete work and deferred or unresolved fin
 
 Before writing the report, resolve the current task directory from the supplied `task.md` path. Create one task per item at `{parent-of-current-task-dir}/{slug}/task.md`, so the current and deferred task directories share the same parent. Never create deferred tasks inside the current task directory or derive their location from the report directory. `slug` is a short lowercase kebab-case name for the item and does not start with digits. In the report, each item gets only a very brief description and a link calculated relative to the report file; the location evidence and reasons live in the task.
 
-Use this template for each deferred task, with the backlink relative to the task file:
+Use this template for each deferred task, with the backlink relative to the task file and `depth` set as [task/SKILL.md](../task/SKILL.md#contents) defines it:
 
 ```markdown
 ---
 status: deferred
+depth: <current-task-depth-plus-one>
 implementation: <relative-path-from-deferred-task-to-report>
 ---
 
