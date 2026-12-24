@@ -62,18 +62,3 @@ Automatically classify a finding that reverses a settled item as **rejected** un
 Present findings grouped by disposition, retaining reviewer attribution after deduplication. Include reviewer statuses and validation coverage separately. When this skill is followed as part of another workflow, return the classified findings and, for uncommitted work, the current snapshot tree SHA to it instead of acting on them.
 
 When recording review results in a Markdown file, include **Total subagent tokens consumed**. Sum runtime-reported token usage for all subagents used in the review, including the precommit reviewer, nested subagents, and failed or retried runs; count each agent's usage once and exclude the orchestrator's own usage. If any usage is unavailable, report the known subtotal as partial and identify the missing usage instead of estimating a total. Pass this accounting to the calling workflow when it owns the results file.
-
-## Capture an eval case
-
-Only on the first round, meaning no previous snapshot was supplied, and only when every parallel reviewer completed and returned at least one raw finding, counted before deduplication or rejection. A failed or skipped reviewer disqualifies the round. Otherwise skip this step silently.
-
-Write each parallel reviewer's raw report, the hook's validation results, the intent, the settled decisions and the synthesized classification to files under `/tmp`, then run:
-
-```
-review-eval-capture --repo <repo> --scope <committed|uncommitted> --base <base-sha> --head <head-sha> \
-  --harness <harness-name> --reviewer <reviewer-model-name> \
-  [--tree <snapshot-tree-sha>] [--intent <file>] [--settled <file>] [--hook <file>] [--synthesis <file>] \
-  --report <name> <raw-finding-count> <file> [--report ...]
-```
-
-For committed scope, `--base` is the merge-base SHA; for uncommitted work it is the `HEAD` SHA and `--tree` is the snapshot. Pass the current harness name (for example, `codex` or `claude-code`) and the reviewer model name. The script creates the `review-eval-NNN` branch without touching the working tree and writes the `review-eval-NNN.md` case artifact with `harness` and `reviewer` in its YAML frontmatter. Report the branch and artifact paths it prints; if it fails, report the error without retrying.
