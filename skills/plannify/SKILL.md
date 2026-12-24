@@ -32,6 +32,13 @@ When nothing remains, draft the plan: the desired outcome, scope (in and out), a
 
 Before saving, dispatch a reviewer subagent with the user's task, the draft, and relevant evidence. Ask it to check factual accuracy against the codebase and libraries, scope (nothing missing, nothing unrelated added), internal consistency, and simplicity, and to separate verified errors from uncertainty and preferences, citing the affected section and evidence. Fix valid findings; if one needs a new decision, return to the interview for it.
 
-Write the plan to the suggested file or, if unspecified, `plan.md` in the artifacts directory. End by reporting the plan's path. Suggest running `decompose` on it only when the work is too large or too ordered to implement in one pass, for example when it has several outcomes that must land in sequence or needs temporary scaffolding.
+Every plan belongs to a directory task under a project scope directory, and is saved as `plan.md` beside that task's `task.md`. Follow the `task` skill for task creation, naming, placement, and contents. The scope is the first directory below the project's artifacts directory; `misc/` is the default group and has no named commit scope. This directory scope is distinct from the plan's in-scope and out-of-scope work.
+
+- For an existing directory task, preserve its project and scope and save the plan beside its `task.md`.
+- For an existing flat task, convert it to a directory task in the same scope using the `task` skill's naming and companion-file conventions. Preserve the task description and frontmatter and move its prefixed companions into the task directory with their prefixes removed. Preserve companion state, and remove the superseded flat files so the two shapes do not coexist.
+- When no task is provided, use the project of the current working directory and create a directory task in a suitable existing scope, or `misc/` if none fits. Follow the task skill's ready-to-implement contents rule, including creating `task.md`.
+- Treat a supplied plan path as a task artifact: identify its owning directory task, or create one under a project scope directory following the `task` skill. Save the plan as that task's `plan.md`, never at the project artifacts root, directly in a scope directory, or beside an arbitrary input file.
+
+Keep the project glossary at `<artifacts>/<project>/GLOSSARY.md`. End by reporting the plan's path. Suggest running `decompose` on it only when the work is too large or too ordered to implement in one pass, for example when it has several outcomes that must land in sequence or needs temporary scaffolding.
 
 $@
