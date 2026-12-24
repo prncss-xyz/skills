@@ -24,7 +24,7 @@ Unless told otherwise, put the task in a group directory under the project of th
 
 `<name>` is `<number> <title>` or just `<title>`.
 
-- `<title>` is the source of the commit message and branch name, so keep it to 1–4 lowercase words, spaces allowed. Coding titles start with a conventional commit prefix (`feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `build`, `ci`, `style`, `revert`); without one, `feat` is assumed. Non-coding titles start with `todo`; it is not a recognised prefix, so such a task would be committed as `feat`. Give `todo` tasks no steps that commit. Examples: `feat dark mode`, `fix search`, `todo meeting amanda`.
+- `<title>` is the source of the commit message and branch name, so keep it to 1–4 lowercase words, spaces allowed. Coding titles start with a conventional commit prefix (`feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `build`, `ci`, `style`, `revert`); without one, `feat` is assumed. Non-coding titles start with `todo`; give non-coding tasks no steps that commit. A coding task can carry a `todo` title too: neoplane retitles one created with status `todo`, keeping any replaced prefix in `type`. The commit subject drops the `todo` prefix; for its commit type, see `type` under Contents. Examples: `feat dark mode`, `fix search`, `todo meeting amanda`.
 - `<number>` is optional and orders siblings: one or more digit groups separated by single spaces (`01`, `015`, `0 0`, `0 05`), using only digits and spaces. It is stripped when deriving the commit message and branch name, so its shape can change freely. Example series: `01 feat parser`, `02 feat printer`.
 
 If the name already exists in the directory, append `-000`, `-001`, … to the title.
@@ -69,6 +69,7 @@ What to do, with links to the relevant plan, files, and prerequisites, so the ta
 `plan.md` takes the same body, without frontmatter. Write a frontmatter field only when the user asks for it or a rule below calls for it; otherwise omit the frontmatter block entirely.
 
 - `status`: one of the names in `tasks.status`; an unknown value shows up as `ERROR:UNKNOWN TAG`. Write `status: deferred` for a task the user wants deferred, and another status only when the user names it. Otherwise leave `status` out.
+- `type`: the commit type of a `todo` task, one of the prefixes under Name; a missing or unrecognised value means `feat`. Write it when a `todo` task will commit as something other than `feat`; otherwise leave it out. It is read only for `todo` titles and only from `task.md`, and leaves the branch name unchanged.
 - `dependencies`: tasks that must reach `done` first. While one is not done, a task whose status is before `blocked` is shown as `blocked`. Each entry is the path of the dependency's task file, written as `./…` (relative to the task's own directory: the `<name>/` folder for a directory task, the containing folder for a flat task; `..` is not allowed), `~/…`, an absolute path, or a path relative to `~/projects/notes/main` (for example `dev/artifacts/nvim/feat x/task.md`). To depend on a sibling directory task, use the `~/` form. Cycles show up as `ERROR:CIRCULAR DEPENENCIES`.
 
 ## Block
