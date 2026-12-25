@@ -53,7 +53,7 @@ Deduplicate overlapping findings, reject scope expansion, and classify each as:
 
 - **fix now**: supported by evidence, worth addressing, and within the approved scope without requiring a new user decision. **needs user decision**: requires a product, API, architecture, or scope choice beyond existing approval.
 - **optional or deferred**: valid but nonessential or postponed under the calling workflow's rules; state why.
-- **rejected**: unsupported, inapplicable, or scope expansion; state why. A supplied adjacent cleanup that meets the calling workflow's stated allowance is not scope expansion.
+- **rejected**: unsupported, inapplicable, or scope expansion; state why. Supplied mechanical cleanups, bug fixes, and consistency improvements that meet the calling workflow's scope rule are not scope expansion. Check their evidence, relationship to the task, combined impact, validation, and exact approvals. A behavioral change or pre-existing defect alone does not establish scope expansion; raise concrete unapproved choices as **needs user decision**. Independent outcomes, redesigns, and substantial investigations remain separate unless explicitly authorized.
 
 Comment wording is a judgement call. Classify a comment-wording finding as **fix now** only when the comment is wrong or misleads about the code's behavior, contracts, or constraints. A comment whose content is accurate and whose wording merely differs from the reviewer's preference is **rejected**, citing that its content is correct. Merge all accepted wording findings from one review into a single **fix now** item, so one implementer run resolves them together rather than one per round.
 

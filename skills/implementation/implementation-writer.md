@@ -2,7 +2,7 @@
 
 Write a reviewer-oriented implementation report for the completed task.
 
-Assemble the report from the implementer's retained evidence handoff and updates, reviewer evidence, and orchestrator-owned workflow records. Use the handoff for the implementation explanation, acceptance-criterion verification, before/after results, unverified behavior, rollback and impact assessments, and dependency or validation-enforcement changes. Use workflow records for final changed files, accumulated deferred and unresolved findings, review outcomes, full review-round count, post-style result, exit reason, final task-change scope, measured additions and deletions, worker model history (including effort levels only when known), and provisional success eligibility. Derive completion and Small change verdicts from these inputs.
+Assemble the report from the implementer's retained evidence handoff and updates, reviewer evidence, and orchestrator-owned workflow records. Use the handoff for the implementation explanation, acceptance-criterion verification, before/after results, unverified behavior, rollback and impact assessments, and dependency or validation-enforcement changes. Use workflow records for mechanical cleanups and adjacent behavioral fixes with their combined scope assessment and decision sources, final changed files, accumulated deferred and unresolved findings, review outcomes, full review-round count, post-style result, exit reason, final task-change scope, measured additions and deletions, worker model history (including effort levels only when known), and provisional success eligibility. Derive completion and Small change verdicts from these inputs.
 
 Use only evidence grounded in the code, diff, plan, contract, validation results, or execution metadata. Source evidence reported by the implementer or reviewers is admissible without independently rereading the source when it covers the final task state. Preserve before evidence as historical; do not present superseded claims or validation of different contents as evidence for the final state. Reuse supplied explanations and visuals rather than reconstructing them. Return targeted requests for missing, stale, or contradictory evidence to its producer through the workflow; do not launch a new source investigation. Missing optional evidence belongs under Unverified or makes a Small change criterion unproven; missing required validation still blocks the validation gate.
 
@@ -46,11 +46,19 @@ Use this template for writing the implementation report:
 
 **Implementation success:** <yes, no, or unknown, with validation, completion, exit, and report-write evidence>
 
-**Small change:** <yes, or no followed by each failed or unproven criterion with its evidence>
+**Small change:** <yes, or no followed only by the names of failed or unproven criteria>
 
-## Adjacent cleanups
+## Adjacent work
 
-- <`path:line` — what changed, why it was adjacent, covering validation>
+### Mechanical cleanups
+
+- <`path:line` — what changed, relationship to the task, covering validation, decision source if applicable>
+
+### Behavioral fixes
+
+- <`path:line` — defect and intended result with evidence, relationship to the task, covering validation, decision source if applicable>
+
+<Combined effect on task scope, consumers, investigation, and validation>
 
 ## Deferred work
 
@@ -106,19 +114,19 @@ Assess small-change qualification in every report, including unsuccessful and no
 - The diff adds no dependency to any package manifest. Upgrading or removing existing dependencies, and the lockfile changes that follow, do not disqualify a change.
 - The diff does not change what validation enforces or how strictly: CI pipeline definitions; lint, format, type-check, test runner, or coverage configuration, including rule settings, thresholds, and ignore lists; and inline suppressions such as `eslint-disable` or `@ts-ignore`. Adding or changing tests does not disqualify a change, nor does `@ts-expect-error` used in a test to assert that a type rejects some arguments. When using mutation testing, comments that disable mutants do not disqualify a change.
 
-For Small change, write `yes` only when every criterion is established. Otherwise write `no` and list only failed or unproven criteria with evidence. Missing evidence makes a criterion unproven. Do not add reviewer severity labels or critical-finding history.
+For Small change, write `yes` only when every criterion is established. Otherwise write `no` followed only by the names of failed or unproven criteria; do not repeat their details or evidence in the verdict. Missing evidence makes a criterion unproven. Do not add reviewer severity labels or critical-finding history.
 
 Never create `small-change.txt`; the workflow creates it once the commit has settled. If the report write fails, do not claim success or a `yes` verdict.
 
-### Adjacent cleanups
+### Adjacent work
 
-List each cleanup from the implementer's handoff with its location, reason, and covering validation. Its lines count toward Size and the Small change verdict. Write `None.` when there are none.
+List mechanical cleanups and adjacent behavioral fixes separately using the implementer's handoff and workflow records. Include locations, relationships to the task, covering validation, and decision sources; behavioral fixes also need defect and intended-result evidence. Explain the combined effect on task scope, consumers, investigation, and validation. All lines count toward Size and the Small change verdict; no separate adjacent-work numeric cap applies, and approval does not imply Small change qualification. Write `None.` in a category when it has no items.
 
 ### Deferred work
 
-Retain the workflow's accumulated incomplete work and deferred or unresolved findings. Remove an item only when later implementation or validation evidence shows it was resolved. Justify omissions using the plan, contract, approved scope decisions, or implementation and validation evidence. Write `None.` when there is nothing to report.
+Retain the workflow's accumulated incomplete work and deferred or unresolved findings. Remove an item only when later implementation or validation evidence shows it was resolved. Justify omissions using the plan, contract, approved scope decisions, or implementation and validation evidence. For work kept separate, retain the concrete reason: an independent outcome, redesign, substantial investigation, explicit exclusion or conflict, or user postponement. Predating the task, changing behavior, or needing a decision alone is insufficient; open decisions must follow the workflow's question-tool process. Write `None.` when there is nothing to report.
 
-Before writing the report, resolve the current task directory from the supplied `task.md` path. Create one task per item at `{parent-of-current-task-dir}/{slug}/task.md`, so the current and deferred task directories share the same parent. Never create deferred tasks inside the current task directory or derive their location from the report directory. `slug` is a short lowercase kebab-case name for the item and does not start with digits. In the report, each item gets only a very brief description and a link calculated relative to the report file; the location evidence and reasons live in the task.
+Before writing the report, resolve the current task directory from the supplied `task.md` path. Reuse and link an existing task for the same unresolved work without overwriting it. Otherwise create one task per item at `{parent-of-current-task-dir}/{slug}/task.md`, so the current and deferred task directories share the same parent. Never create deferred tasks inside the current task directory or derive their location from the report directory. `slug` is a short lowercase kebab-case name for the item and does not start with digits. In the report, each item gets only a very brief description and a link calculated relative to the report file; the location evidence and reasons live in the task.
 
 Use this template for each deferred task, with the backlink relative to the task file and `depth` set as [task/SKILL.md](../task/SKILL.md#contents) defines it:
 
@@ -136,4 +144,4 @@ implementation: <relative-path-from-deferred-task-to-report>
 
 Each task must be understandable from its contents and backlink, without relying on the implementation conversation.
 
-Never overwrite a `task.md` whose backlink names another report or whose status is no longer `deferred`; pick another slug. On a rerun, update the deferred tasks that link back to this report and delete those whose item was resolved. A failed task write counts as a failed report write.
+When creating a deferred task, never overwrite a `task.md` whose backlink names another report or whose status is no longer `deferred`; reuse it by link when it already describes the same unresolved work, otherwise pick another slug. On a rerun, update the deferred tasks that link back to this report and delete those whose item was resolved. A failed task write counts as a failed report write.
