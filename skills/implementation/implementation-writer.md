@@ -126,9 +126,9 @@ List mechanical cleanups and adjacent behavioral fixes separately using the impl
 
 Retain the workflow's accumulated incomplete work and deferred or unresolved findings. Remove an item only when later implementation or validation evidence shows it was resolved. Justify omissions using the plan, contract, approved scope decisions, or implementation and validation evidence. For work kept separate, retain the concrete reason: an independent outcome, redesign, substantial investigation, explicit exclusion or conflict, or user postponement. Predating the task, changing behavior, or needing a decision alone is insufficient; open decisions must follow the workflow's question-tool process. Write `None.` when there is nothing to report.
 
-Before writing the report, resolve the current task directory from the supplied `task.md` path. Reuse and link an existing task for the same unresolved work without overwriting it. Otherwise create one task per item at `{parent-of-current-task-dir}/{slug}/task.md`, so the current and deferred task directories share the same parent. Never create deferred tasks inside the current task directory or derive their location from the report directory. `slug` is a short lowercase kebab-case name for the item and does not start with digits. In the report, each item gets only a very brief description and a link calculated relative to the report file; the location evidence and reasons live in the task.
+Before writing the report, resolve the current task directory from the supplied `task.md` path. Reuse and link an existing task for the same unresolved work without overwriting it. Otherwise create one task per item at `{parent-of-current-task-dir}/{title}/task.md`, so the current and deferred task directories share the same parent. Never create deferred tasks inside the current task directory or derive their location from the report directory. `title` follows the [naming rules](../task/SKILL.md#name) of the `task` skill, without a number. In the report, each item gets only a very brief description and a link calculated relative to the report file, its target in angle brackets because titles contain spaces (`[fix search](<../fix search/task.md>)`); the location evidence and reasons live in the task.
 
-Use this template for each deferred task, with the backlink relative to the task file and `depth` set as [task/SKILL.md](../task/SKILL.md#contents) defines it:
+Use this template for each deferred task, with the backlink relative to the task file and `depth` and the readiness line set as [task/SKILL.md](../task/SKILL.md#contents) defines them. Add `isolate: true` when the `isolate` rule there applies to the deferred work:
 
 ```markdown
 ---
@@ -140,8 +140,10 @@ implementation: <relative-path-from-deferred-task-to-report>
 # <Outcome of the deferred work>
 
 <What remains, location evidence, and why it was left out>
+
+Readiness: <ready to implement | needs planning, what is still open>
 ```
 
 Each task must be understandable from its contents and backlink, without relying on the implementation conversation.
 
-When creating a deferred task, never overwrite a `task.md` whose backlink names another report or whose status is no longer `deferred`; reuse it by link when it already describes the same unresolved work, otherwise pick another slug. On a rerun, update the deferred tasks that link back to this report and delete those whose item was resolved. A failed task write counts as a failed report write.
+When creating a deferred task, never overwrite a `task.md` whose backlink names another report or whose status is no longer `deferred`; reuse it by link when it already describes the same unresolved work, otherwise add the suffix the naming rules give for a name that already exists. On a rerun, update the deferred tasks that link back to this report and are still `deferred`, including their readiness line, and delete those whose item was resolved. A failed task write counts as a failed report write.
