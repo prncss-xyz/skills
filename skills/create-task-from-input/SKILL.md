@@ -28,17 +28,17 @@ If a value is missing, the project does not exist, or the status is not in the c
 Settle both questions for every task, reading the files the prompt names and as much of the project as the answer depends on.
 
 - **Isolation**: does the work meet the condition for `isolate` in the task skill? If so, write `isolate: true`.
-- **Planning**: could an implementer start now without making a design decision that belongs to the user? If not, or when unsure, the task needs planning. List the open decisions; leave them for the user to settle.
+- **Planning**: could an implementer start now without making a design decision that belongs to the user? If not, or when unsure, the task needs planning. List the open decisions without proposing or choosing solutions. This step judges readiness; it does not do the planning.
 
 The planning verdict decides where the description goes, whatever the status:
 
 | Verdict | Status | Description |
 | --- | --- | --- |
 | Needs planning | any | `task.md`, ending with `Readiness: needs planning` and the open decisions |
-| Ready | listed before `approve` in the config | `task.md`, ending with `Readiness: ready to implement`, because a `plan.md` would make the panel show `approve` instead of the given status |
+| Ready | listed before `approve` in the config | `task.md`, because a `plan.md` would make the panel show `approve` instead of the given status |
 | Ready | `approve` or later | `plan.md`, beside a `task.md` holding only frontmatter |
 
-The description keeps every requirement, constraint, path, and link of the prompt, and adds only facts you verified.
+Copy the prompt verbatim into the chosen body, preserving its wording and formatting. The prompt is the entire body for a ready task. For a task that needs planning, append only the readiness note and open decisions after the unchanged prompt. Use what you verified to make and explain the verdicts, not to rewrite or expand the prompt.
 
 ## Report
 

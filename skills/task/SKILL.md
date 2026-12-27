@@ -119,7 +119,7 @@ The task returns to its own status once no reason remains active and its `depend
 
 ## Cancel
 
-Cancelling is final: the task is dropped for good, never resumed. Write `cancellation.md` (flat task: `<name>.cancellation.md`) with a brief, specific Markdown explanation of why the task is dropped. The task keeps its other files as a record. The panel shows it as `aborted`, and the `remove-worktree` step fires automatically to offer removing its worktree.
+Cancelling is final: the task is dropped for good, never resumed. Write `cancellation.md` (flat task: `<name>.cancellation.md`) with a brief, specific Markdown explanation of why the task is dropped. The task keeps its other files as a record. The panel shows it as `cancelled`. For a directory task with its own worktree, the automatic `remove-worktree` step can remove that worktree without asking if it has no unsaved edits, no uncommitted changes (including non-ignored untracked files), and no commits absent from the local default branch. Ignored files may be deleted with the worktree.
 
 ## Report
 
