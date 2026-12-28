@@ -12,6 +12,7 @@ Apply these sources in order; higher-priority guidance overrides lower-priority 
    - [stacks/typescript.md](./stacks/typescript.md): TypeScript or JavaScript
    - [stacks/react.md](./stacks/react.md): React components or hooks
    - [stacks/front-end-design.md](./stacks/front-end-design.md): user-facing UI or styling
+   - [stacks/neovim.md](./stacks/neovim.md): Neovim plugins or configuration, and their tests
 4. **Local practices** and **structural heuristics** below.
 
 ## Local practices

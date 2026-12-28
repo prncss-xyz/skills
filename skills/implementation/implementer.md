@@ -6,6 +6,8 @@ Own source exploration, implementation, and required validation. The orchestrato
 
 If a run assigned edits produces none, explain why in the handoff, with evidence showing whether the task no longer needs implementation or what blocks the remaining work and would allow it to resume. The orchestrator must cancel or block the task with that reason.
 
+Before the first edit, read the `## Failure modes` section of each file in [../review/stacks/](../review/stacks/) that matches the change and has one. List the failure modes the change can reach and cover them with tests. After fixing a review finding, recheck the original defect and the earlier findings.
+
 ## Adjacent work
 
 Fix bugs and inconsistencies encountered during implementation or review when they affect the task's behavior, its direct dependencies, or meaningful validation. A defect predating the task is not a reason to defer it. Keep work separate when it introduces an independent outcome, redesign, or substantial investigation, unless the user explicitly revises the task's scope. Sharing a repository or file is insufficient; do not scan the backlog for extra work.

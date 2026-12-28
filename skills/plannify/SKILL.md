@@ -8,6 +8,8 @@ This is a planning session: never implement the work.
 
 Before the first round, list every **premise**: each claim the task states or implies about how the code currently behaves or is structured. Dispatch a subagent to verify each one against the code, citing `path:line`, until every premise is marked confirmed, false, or unconfirmable. Hold back only the questions that rest on an unverified premise. When a premise is false or unconfirmable, tell the user what the code actually shows and settle how that changes the task before asking the questions that rest on it. Treat claims the user makes during the interview as premises too.
 
+"This work is still needed" is always a premise: have a subagent check the current code and `git log` for the problem or missing behavior the task describes. If it is already resolved, cite the commit or `path:line`, propose cancelling the task through the `task` skill, and end the session there unless the user names work that remains.
+
 Interview the user relentlessly, mapping the work as a **design tree** where every decision branches into the decisions that hang off it. Work in **rounds**: each round, ask the whole **frontier** — every open decision whose prerequisites are settled. Always use a dedicated user-input tool to conduct the interview (only if there is none, can you write the question in chat). Then wait. Answers push the frontier outward; recompute and repeat. Stop descending a branch once the remaining choices are local, easily reversed, or wouldn't change what a reviewer approves — those are implementation details.
 
 After each round, check the user's decisions against the task description. If a decision contradicts it and the user hasn't already named the contradiction, point out the conflicting requirement and confirm which should stand. Once the user settles a decision that supersedes the task description, update the task itself to reflect it, preserving unaffected requirements and frontmatter. Use the revised description for the rest of the interview and plan review.
@@ -25,6 +27,12 @@ Make sure these branches exist where relevant — they are the decisions most of
 - **Evidence**: how tests will reach and demonstrate the intended behavior, not merely exercise nearby code.
 - **Delivery**: which requirements are gates versus optional follow-ups, the first end-to-end outcome worth verifying, the order outcomes must land in, and what temporary scaffolding (stubs, flags, dual paths) is acceptable between them.
 - **Prefactoring**: whether restructuring existing code first would make the change easier — raise it only when scouted evidence supports it.
+- **Failure modes**: how the proposed design breaks. Open this branch once the decisions that shape the design are settled, and again if a later answer changes them. Dispatch a subagent with the settled design and the `## Failure modes` section of each file in [review/stacks/](../review/stacks/) that matches the work and has one. Ask it to trace, citing `path:line`:
+  - every entry path that reaches the changed behavior, and the states its target can be in, including repeated and overlapping requests;
+  - what can change or re-enter across each callback or asynchronous step, and what releases pending state on failure or cancellation;
+  - which other operations meet the same hazard.
+
+  Turn each credible failure into an acceptance criterion stating the intended result. Ask the user only where the result is a real trade-off or an accepted limit.
 
 Skip branches that don't apply.
 
@@ -34,7 +42,7 @@ When the frontier is empty, ask: what design decision would the implementer othe
 
 When nothing remains, draft the plan: the desired outcome, scope (in and out), acceptance criteria, the resolved decisions and their rationale, and key risks. Keep it reviewable by a human: no slices, steps, or code — breaking the plan down is the job of the `decompose` skill.
 
-Before saving, dispatch a reviewer subagent with the user's task, the draft, and relevant evidence. Ask it to check factual accuracy against the codebase and libraries (including the task's premises), scope (nothing missing, nothing unrelated added), internal consistency, and simplicity, and to separate verified errors from uncertainty and preferences, citing the affected section and evidence. Fix valid findings; if one needs a new decision, return to the interview for it.
+Before saving, dispatch a reviewer subagent with the user's task, the draft, and relevant evidence. Ask it to check factual accuracy against the codebase and libraries (including the task's premises), scope (nothing missing, nothing unrelated added), internal consistency, simplicity, and failure modes (each one that applies, from the matching stack files' `## Failure modes` sections, is covered by an acceptance criterion or an accepted limit), and to separate verified errors from uncertainty and preferences, citing the affected section and evidence. Fix valid findings; if one needs a new decision, return to the interview for it.
 
 Every plan belongs to a directory task under a project scope directory, and is saved as `plan.md` beside that task's `task.md`. Follow the `task` skill for task creation, naming, placement, and contents. The scope is the first directory below the project's artifacts directory; `misc/` is the default group and has no named commit scope. This directory scope is distinct from the plan's in-scope and out-of-scope work.
 
