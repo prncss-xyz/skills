@@ -34,12 +34,12 @@ The planning verdict decides where the description goes, whatever the status:
 
 | Verdict | Status | Description |
 | --- | --- | --- |
-| Needs planning | any | `task.md`, ending with `Readiness: needs planning` and the open decisions |
+| Needs planning | any | `task.md` |
 | Ready | listed before `approve` in the config | `task.md`, because a `plan.md` would make the panel show `approve` instead of the given status |
 | Ready | `approve` or later | `plan.md`, beside a `task.md` holding only frontmatter |
 
-Copy the prompt verbatim into the chosen body, preserving its wording and formatting. The prompt is the entire body for a ready task. For a task that needs planning, append only the readiness note and open decisions after the unchanged prompt. Use what you verified to make and explain the verdicts, not to rewrite or expand the prompt.
+Use the prompt verbatim as the entire body of the chosen file, regardless of readiness or status. Put any added task metadata in `task.md` frontmatter only. Keep readiness notes and open decisions in the report, not in either file's body. This overrides the task skill's readiness-line instructions.
 
 ## Report
 
-Report as the task skill describes, plus each verdict with its reason in one line. When the task needs planning but its status is `ready`, say so first: auto mode can start implementing it before it is planned.
+Report as the task skill describes, plus each verdict with its reason in one line. If planning is needed, list the open decisions in the report. When the task needs planning but its status is `ready`, say so first: auto mode can start implementing it before it is planned.
