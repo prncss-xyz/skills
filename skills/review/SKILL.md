@@ -1,7 +1,6 @@
 ---
 name: review
-description: Review changes against a fixed point, or uncommitted work, with parallel fresh reviewer subagents
-disable-model-invocation: true
+description: Independently review changes against a fixed point or in the working tree. Invoke only when the user explicitly requests an independent code review or a workflow explicitly delegates one.
 ---
 
 Orchestrate a review of one pinned change scope. Never modify project files yourself.
@@ -15,6 +14,7 @@ All optional:
 - **Settled decisions**: a supplied `settled.md`, or one beside the task or plan supplied as intent. Treat its scoped decisions as binding, subject to the task and any approved contract; the calling implementation workflow owns updates to it.
 - **Previous snapshot**: a tree SHA returned by an earlier round of this review over the same uncommitted scope, with that round's classified findings.
 - **Hook scope**: `full` (the default) runs the whole pre-commit hook; `staged` runs only its staged-file step, for callers that stage the reviewed changes and run the whole hook at their final validation.
+- **Passed validation evidence**: from a calling implementation workflow, the fast checks, results, and coverage for the reviewed state. When supplied and current, reuse it instead of launching the pre-commit reviewer; return stale evidence to the caller for refresh before reviewing. Standalone reviews still run the selected hook scope.
 
 ## Pin the scope
 
@@ -23,19 +23,19 @@ Do this before launching any reviewer, and stop with a report on any error or em
 - **With a fixed point**: resolve it and `HEAD` to commit SHAs with `git rev-parse --verify <ref>^{commit}`. Record their merge-base SHA. The scope is `git diff <merge-base-sha> <head-sha>` and the commit list is `git log <fixed-point-sha>..<head-sha> --oneline`. Review the committed contents at these SHAs, not unrelated working-tree changes.
 - **Without one**: if `git status --porcelain --untracked-files=all` is non-empty, select uncommitted work. Resolve `HEAD` to a commit SHA; the scope is `git diff <head-sha>` plus the untracked files from `git ls-files --others --exclude-standard`, treated as additions. Otherwise select `main` as the fixed point.
 
-Retain the selected scope type and SHAs throughout the review. After the hook, refresh the diff and untracked file list for uncommitted work; stop if the scope is now empty or `HEAD` changed. Then, for uncommitted work only, snapshot the reviewed contents by running [checks.mjs](../implementation/scripts/checks.mjs) with `node <its path> snapshot --task-dir <dir>` from inside the reviewed repository, where `<dir>` is the calling workflow's task dir, else the artifacts directory named in `AGENTS.md`: it prints a tree SHA and keeps the objects in `<dir>/checks-objects`. If it exits with a nonzero status, stop and report the blocker. With a previous snapshot, the delta is `GIT_ALTERNATE_OBJECT_DIRECTORIES=<absolute dir>/checks-objects git diff <previous-tree> <current-tree>`; give subagents that whole command. Never rerun automatic scope selection. During parallel review, do not launch writers; if external edits change the reviewed contents, invalidate the affected results and refresh before reviewing again.
+Retain the selected scope type and SHAs throughout the review. For uncommitted work, refresh the diff and untracked file list after the hook or when reusing supplied validation; stop if the scope is now empty or `HEAD` changed. Then, for uncommitted work only, snapshot the reviewed contents by running [checks.mjs](../implementation/scripts/checks.mjs) with `node <its path> snapshot --task-dir <dir>` from inside the reviewed repository, where `<dir>` is the calling workflow's task dir, else the artifacts directory named in `AGENTS.md`: it prints a tree SHA to compare with any supplied validation evidence and keeps the objects in `<dir>/checks-objects`. If it exits with a nonzero status, stop and report the blocker. With a previous snapshot, the delta is `GIT_ALTERNATE_OBJECT_DIRECTORIES=<absolute dir>/checks-objects git diff <previous-tree> <current-tree>`; give subagents that whole command. Never rerun automatic scope selection. During parallel review, do not launch writers; if external edits change the reviewed contents, invalidate the affected results and refresh before reviewing again.
 
 ## Run reviewers
 
 Launch each reviewer as a fresh `reviewer` subagent. Give each subagent its own instruction file below to read and follow, and choose its model with [model-selection](../model-selection/SKILL.md) at the weight given:
 
-1. [precommit-reviewer.md](./precommit-reviewer.md), low weight, with the hook scope — run it alone first. Only the hook may modify project files; the reviewer must not edit them directly. Then refresh the scope as described above.
+1. Unless the caller supplied current validation evidence, launch [precommit-reviewer.md](./precommit-reviewer.md), low weight, with the hook scope — run it alone first. Only the hook may modify project files; the reviewer must not edit them directly. In either case, refresh and snapshot the uncommitted scope as described above before launching the remaining reviewers.
 2. With a previous snapshot, when the delta stays inside the previous round's scope (it adds or changes no other file) and changes at most about 100 lines, launch only [delta-reviewer.md](./delta-reviewer.md), medium weight. Otherwise launch one subagent per file in a single parallel run:
    - [correctness-reviewer.md](./correctness-reviewer.md), high weight
    - [maintainability-reviewer.md](./maintainability-reviewer.md), medium weight
    - [intention-reviewer.md](./intention-reviewer.md), medium weight, only when an intent is available
 
-Give every reviewer the pinned scope commands, the untracked file list or commit list, the intent if any, and the settled decisions if present. Pass the hook's validation results and coverage to the parallel reviewers. With a delta, also give them its command and the previous round's findings, and tell them to review the delta, reading the rest of the scope only where the delta affects it. Tell each to inspect the repository at the pinned scope and follow these shared rules:
+Give every reviewer the pinned scope commands, the untracked file list or commit list, the intent if any, and the settled decisions if present. Pass the validation results and coverage to the parallel reviewers. With a delta, also give them its command and the previous round's findings, and tell them to review the delta, reading the rest of the scope only where the delta affects it. Tell each to inspect the repository at the pinned scope and follow these shared rules:
 
 - Review only the selected changes; inspect surrounding code as needed to establish their effects.
 - Code assertions must never be tested. Flag tests of code assertions for removal, and never request such tests.
