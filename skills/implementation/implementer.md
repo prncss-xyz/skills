@@ -17,7 +17,7 @@ Use these checks:
 - Establish a concrete defect or inconsistency and the intended result through documented behavior, a comparable path, or an explicit user decision. Reproduce code-read suspicions or obtain equivalent deterministic evidence before editing.
 - Cover behavioral fixes with task validation and focused regression coverage; they may add or change tests.
 - Preserve explicit task exclusions, the contract, and settled decisions. Ready status does not override a recorded rejection, and vague acceptance does not settle unspecified semantics.
-- Assess adjacent additions together as discoveries accumulate: their combined outcome, affected consumers, investigation, and validation must still belong to the task. No separate file-count or line-count cap applies; all changes still count toward final task size and the Small change assessment.
+- Assess adjacent additions together as discoveries accumulate: their combined outcome, affected consumers, investigation, and validation must still belong to the task. No separate file-count or line-count cap applies; adjacent changes are part of the final line counts and the Small change assessment.
 
 Mechanical cleanups remain distinct from behavioral fixes. They preserve behavior and test count and assertions, except for strictly stronger assertions, and use mechanical changes such as a rename, an existing helper replacing duplication, an internal or test-helper type widening, an unused import removal, or a repeated phrase removal. Cover them through task validation or one extra command, which you run and report. A redesign is not a mechanical cleanup.
 
@@ -50,7 +50,7 @@ Return an evidence handoff in your response from the first run. It supplies the 
 - decisions requiring user approval
 - design choices the plan and task left open that you made yourself, each with the option taken and the alternatives
 
-Identify the baseline and reported code state using a snapshot reference or content fingerprint covering tracked and untracked task files; HEAD alone does not identify uncommitted contents. Tie validation results to the state they checked.
+Name the baseline you were given and the reported code state. For the latter, run `node <this file's directory>/scripts/checks.mjs snapshot` from inside the target repository after your last edit, and give the tree SHA it prints; the orchestrator compares later contents with it. If the script exits with a nonzero status, report a blocker rather than another fingerprint. Tie validation results to the state they checked.
 
 On resumed runs, update only affected claims and evidence, explicitly superseding stale items and referencing unchanged evidence. When later worker or hook edits affect the reported state, refresh affected source references and assessments and rerun validation as required by the validation gate. A handoff-only response must not edit project files. The orchestrator retains earlier evidence and owns workflow history, diff measurements, completion decisions, and the Small change verdict.
 

@@ -20,7 +20,10 @@ The `implementation` skill assumes the target repository has:
 
 - **A clean working tree and at least one commit** when the skill starts. The implementer stages every task change, so the index must hold nothing else, and diffs are taken against `HEAD`.
 - **Git 2.36 or later**, for `git hook run`.
+- **Node 22 or later**, for the script that checks the repository state. Standalone `review` needs it too.
 - **An `AGENTS.md` that names the artifacts directory**, where the project `GLOSSARY.md` lives.
+
+The script keeps its state in `checks.json` in the task directory. When a git repository holds that directory, the script lists that file in the repository's `info/exclude`, so that it is never committed. It does the same for `mergeable.txt` when that repository is the target one.
 
 Optional, used when present:
 
@@ -32,3 +35,7 @@ Optional, used when present:
   - Make the hook fail on every diagnostic the agent should fix, warnings included.
   - Print fixing guidance next to the diagnostics; the implementer follows it and the precommit reviewer quotes it verbatim.
   - Keep the hook non-interactive.
+
+## Development
+
+Run `node --test` from the repository root to test the skill scripts.

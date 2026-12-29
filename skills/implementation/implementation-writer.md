@@ -2,7 +2,7 @@
 
 Write a reviewer-oriented implementation report for the completed task.
 
-Assemble the report from the implementer's retained evidence handoff and updates, reviewer evidence, and orchestrator-owned workflow records. Use the handoff for the implementation explanation, acceptance-criterion verification, before/after results, unverified behavior, rollback and impact assessments, and dependency or validation-enforcement changes. Use workflow records for mechanical cleanups and adjacent behavioral fixes with their combined scope assessment and decision sources, final changed files, accumulated deferred and unresolved findings, review outcomes, full review-round count, post-style result, exit reason, final task-change scope, measured additions and deletions, worker model history (including effort levels only when known), and provisional success eligibility. Derive completion and Small change verdicts from these inputs.
+Assemble the report from the implementer's retained evidence handoff and updates, reviewer evidence, and orchestrator-owned workflow records. Use the handoff for the implementation explanation, acceptance-criterion verification, before/after results, unverified behavior, rollback and impact assessments, and dependency or validation-enforcement changes. Use workflow records for mechanical cleanups and adjacent behavioral fixes with their combined scope assessment and decision sources, final changed files, accumulated deferred and unresolved findings, review outcomes, full review-round count, post-style result, exit reason, final task-change scope, line counts by category, worker model history (including effort levels only when known), and provisional success eligibility. Derive completion and Small change verdicts from these inputs.
 
 Use only evidence grounded in the code, diff, plan, contract, validation results, or execution metadata. Source evidence reported by the implementer or reviewers is admissible without independently rereading the source when it covers the final task state. Preserve before evidence as historical; do not present superseded claims or validation of different contents as evidence for the final state. Reuse supplied explanations and visuals rather than reconstructing them. Return targeted requests for missing, stale, or contradictory evidence to its producer through the workflow; do not launch a new source investigation. Missing optional evidence belongs under Unverified or makes a Small change criterion unproven; missing required validation still blocks the validation gate.
 
@@ -40,7 +40,14 @@ Use this template for writing the implementation report:
 
 <evidence of scope, shared-contract effects, and consumer coordination>
 
-**Size:** <additions> + <deletions> = <total> lines; limit 1,000; <pass, fail, or unknown, with measurement evidence>
+**Size:** <additions> + <deletions> = <total> production lines; limit 1,000; <pass, fail, or unknown, with measurement evidence>
+
+- Tests: +<additions> -<deletions>
+- Docs: +<additions> -<deletions>
+- Resources: +<additions> -<deletions>
+- Generated: +<additions> -<deletions>
+
+<binary files by name with their category; omit if none>
 
 **Review cycles:** <full review-round count>; limit 2; <pass, fail, or unknown, with evidence; exclude style passes and validation retries>
 
@@ -109,18 +116,18 @@ Assess small-change qualification in every report, including unsuccessful and no
 - Implementation succeeded under the success conditions above.
 - The door is two-way.
 - Effects remain within one bounded behavior or component, with no shared-contract changes or required consumer coordination. Justify this judgment with evidence; a low line count alone cannot establish bounded impact.
-- The final task diff totals at most 1,000 additions plus deletions, including new files. Count the final net diff rather than intermediate edits or review fixes. Multiple files do not independently disqualify a change.
+- The production lines of the final task diff total at most 1,000 additions plus deletions, as counted by the supplied `lines` output. The other categories are reported but never disqualify a change, nor does the number of files.
 - At most two full review rounds occurred under the workflow's existing count. The separate style pass and validation retries add no rounds. The round count is the sole review-related criterion; previously raised findings do not independently disqualify a change.
 - The diff adds no dependency to any package manifest. Upgrading or removing existing dependencies, and the lockfile changes that follow, do not disqualify a change.
 - The diff does not change what validation enforces or how strictly: CI pipeline definitions; lint, format, type-check, test runner, or coverage configuration, including rule settings, thresholds, and ignore lists; and inline suppressions such as `eslint-disable` or `@ts-ignore`. Adding or changing tests does not disqualify a change, nor does `@ts-expect-error` used in a test to assert that a type rejects some arguments. When using mutation testing, comments that disable mutants do not disqualify a change.
 
-For Small change, write `yes` only when every criterion is established. Otherwise write `no` followed only by the names of failed or unproven criteria; do not repeat their details or evidence in the verdict. Missing evidence makes a criterion unproven. Do not add reviewer severity labels or critical-finding history.
+For Small change, write `yes` only when every criterion is established. Otherwise write `no` followed only by the names of failed or unproven criteria; do not repeat their details or evidence in the verdict. Missing evidence makes a criterion unproven. A script reads this verdict: the report holds exactly one line starting with `**Small change:**`, and a positive one is exactly `**Small change:** yes`. Do not add reviewer severity labels or critical-finding history.
 
-Never create `small-change.txt`; the workflow creates it once the commit has settled. If the report write fails, do not claim success or a `yes` verdict.
+Never create `mergeable.txt`; the workflow creates it once the commit has settled. If the report write fails, do not claim success or a `yes` verdict.
 
 ### Adjacent work
 
-List mechanical cleanups and adjacent behavioral fixes separately using the implementer's handoff and workflow records. Include locations, relationships to the task, covering validation, and decision sources; behavioral fixes also need defect and intended-result evidence. Explain the combined effect on task scope, consumers, investigation, and validation. All lines count toward Size and the Small change verdict; no separate adjacent-work numeric cap applies, and approval does not imply Small change qualification. Write `None.` in a category when it has no items.
+List mechanical cleanups and adjacent behavioral fixes separately using the implementer's handoff and workflow records. Include locations, relationships to the task, covering validation, and decision sources; behavioral fixes also need defect and intended-result evidence. Explain the combined effect on task scope, consumers, investigation, and validation. Adjacent changes are part of the line counts and the Small change verdict; no separate adjacent-work numeric cap applies, and approval does not imply Small change qualification. Write `None.` in a category when it has no items.
 
 ### Deferred work
 
