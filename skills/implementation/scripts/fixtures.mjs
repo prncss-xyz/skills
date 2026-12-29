@@ -73,9 +73,9 @@ export const createFixture = (t, { files = { 'src/a.ts': 'a\n' }, inside = false
     git(repository, 'commit', '--quiet', '--message=task')
     return git(repository, 'rev-parse', 'HEAD')
   }
-  const readState = () => JSON.parse(readFileSync(join(taskDir, 'checks.json'), 'utf8'))
+  const readState = () => JSON.parse(readFileSync(join(taskDir, 'skills-state', 'checks.json'), 'utf8'))
   const stored = (...args) =>
-    git(repository, ...args, { GIT_ALTERNATE_OBJECT_DIRECTORIES: join(taskDir, 'checks-objects') })
+    git(repository, ...args, { GIT_ALTERNATE_OBJECT_DIRECTORIES: join(taskDir, 'skills-state', 'objects') })
   return { root, repository, taskDir, run, begin, snapshot, commit, readState, stored }
 }
 

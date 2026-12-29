@@ -16,12 +16,14 @@ import {
 describe('own files', () => {
   test('never count as changes nor get staged in a task dir inside the repository', (t) => {
     const { repository, taskDir, run, begin, snapshot, commit } = createFixture(t, { inside: true })
-    write(taskDir, { 'task.md': 't\n' })
+    write(taskDir, { '.gitignore': 'skills-state/\nmergeable.txt\n', 'task.md': 't\n' })
     commit()
     const before = snapshot()
     begin()
     run('snapshot', '--name', 'fix-1')
     assert.equal(snapshot(), before)
+    assert.equal(existsSync(join(taskDir, 'skills-state', '.gitignore')), false)
+    assert.equal(existsSync(join(taskDir, 'skills-state', 'objects', '.gitignore')), false)
     assert.equal(run('edits', '--since', 'start').status, FAIL)
     write(repository, { 'src/a.ts': 'edited\n' })
     write(taskDir, { 'implementation.md': '**Small change:** yes\n' })
@@ -32,15 +34,18 @@ describe('own files', () => {
     assert.deepEqual(
       git(repository, 'ls-files', '-z')
         .split('\0')
-        .filter((path) => /checks\.json|mergeable\.txt/.test(path)),
+        .filter((path) => /skills-state|mergeable\.txt/.test(path)),
       [],
     )
     assert.equal(run('start').status, PASS)
   })
 
-  test('keep checks.json, but not the marker, out of another repository', (t) => {
+  test('keeps internal state, but not the marker, out of another repository', (t) => {
     const { repository, taskDir, run, begin, commit } = createFixture(t)
-    createRepository(taskDir, { 'implementation.md': '**Small change:** yes\n' })
+    createRepository(taskDir, {
+      '.gitignore': 'skills-state/\n',
+      'implementation.md': '**Small change:** yes\n',
+    })
     begin()
     write(repository, { 'src/a.ts': 'edited\n' })
     commit()
@@ -48,14 +53,31 @@ describe('own files', () => {
     assert.equal(git(taskDir, 'status', '--porcelain'), '?? mergeable.txt')
   })
 
+  test('requires a user-supplied ignore rule without creating or editing ignore files', (t) => {
+    const { taskDir, run } = createFixture(t, { inside: true })
+    const ignore = join(taskDir, '.gitignore')
+    assert.equal(run('start').status, BLOCKED)
+    assert.equal(existsSync(ignore), false)
+    write(taskDir, { '.gitignore': 'mergeable.txt\n' })
+    const snapshot = run('snapshot')
+    assert.equal(snapshot.status, BLOCKED)
+    assert.match(snapshot.text, /ignore skills-state/)
+    assert.equal(readFileSync(ignore, 'utf8'), 'mergeable.txt\n')
+    assert.equal(existsSync(join(taskDir, 'skills-state')), false)
+  })
+
   test('block, untouched, when the repository already tracks them', (t) => {
     const { repository, taskDir, run, commit } = createFixture(t, { inside: true })
-    write(taskDir, { 'checks.json': '{}' })
+    write(taskDir, {
+      '.gitignore': 'skills-state/\nmergeable.txt\n',
+      'skills-state/checks.json': '{}',
+    })
+    git(taskDir, 'add', '--force', 'skills-state/checks.json')
     commit()
     const result = run('start')
     assert.equal(result.status, BLOCKED)
-    assert.match(result.text, /checks\.json/)
-    assert.equal(readFileSync(join(taskDir, 'checks.json'), 'utf8'), '{}')
+    assert.match(result.text, /skills-state/)
+    assert.equal(readFileSync(join(taskDir, 'skills-state', 'checks.json'), 'utf8'), '{}')
     assert.equal(git(repository, 'status', '--porcelain'), '')
   })
 })
@@ -120,7 +142,7 @@ describe('start and baseline', () => {
     begin()
     assert.equal(runIn(root, 'start', '--task-dir', taskDir).status, BLOCKED)
     assert.equal(run('edits', '--since', 'start').status, BLOCKED)
-    assert.equal(existsSync(join(taskDir, 'checks.json')), false)
+    assert.equal(existsSync(join(taskDir, 'skills-state', 'checks.json')), false)
   })
 
   test('earlier state is never reused', (t) => {

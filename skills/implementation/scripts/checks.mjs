@@ -1,27 +1,26 @@
-import { existsSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { PASS, FAIL, BLOCKED, ensure, show, plural, verdict } from './report.mjs'
 import { spawnGit, git, gitRecords, findRepository, uncommittedPaths, parseEntry } from './git.mjs'
 import {
-  OBJECTS,
+  STATE_DIR,
   openStore,
+  storePath,
+  requireIgnored,
   takeSnapshot,
   changedFiles,
   listChanges,
   storeArtifact,
 } from './snapshot.mjs'
 import {
-  STATE,
   MARKER,
-  replaceFile,
-  ignoreOwnFiles,
+  writeMarker,
   writeState,
   readStarted,
   readState,
   findSnapshot,
   removeMarker,
-  isTracked,
 } from './state.mjs'
 import { PRODUCTION_LIMIT, countLines } from './lines.mjs'
 
@@ -52,16 +51,22 @@ The first output line repeats it as PASS, FAIL or BLOCKED.
   mergeable --task-dir <dir>
             Write ${MARKER} when its conditions hold, else leave none and say why.
 
-New git objects go to ${OBJECTS} in the task dir: nothing is written to a git directory.`
+Internal state and new git objects go to ${STATE_DIR} in the task dir: nothing is written to a git directory.`
+
+const requireMarkerIgnoredInTarget = (taskDir, repository) => {
+  const root = spawnGit(['rev-parse', '--show-toplevel'], { cwd: taskDir })
+  if (root.stdout.toString().replace(/\n$/, '') === repository) requireIgnored(taskDir, MARKER)
+}
 
 const start = ({ taskDir }) => {
   const problems = removeMarker(taskDir)
   if (problems.length > 0) return verdict(problems)
-  ensure(!isTracked(taskDir, STATE), `git tracks ${STATE} in the task dir: untrack it`)
-  rmSync(join(taskDir, STATE), { force: true })
+  requireIgnored(taskDir, `${STATE_DIR}/`)
+  const directory = storePath(taskDir)
+  rmSync(directory, { recursive: true, force: true })
   const repository = findRepository()
-  rmSync(join(taskDir, OBJECTS), { recursive: true, force: true })
-  ignoreOwnFiles(taskDir, repository)
+  requireMarkerIgnoredInTarget(taskDir, repository)
+  mkdirSync(directory)
   writeState(taskDir, { repository, snapshots: {} })
   const dirty = uncommittedPaths(repository)
   return verdict(
@@ -241,7 +246,8 @@ const mergeable = ({ taskDir }) => {
     ...(dirty.length === 0 ? [] : [`working tree is dirty: ${dirty.map(show).join(', ')}`]),
   ]
   if (problems.length > 0) return verdict(problems)
-  replaceFile(taskDir, MARKER, head)
+  requireMarkerIgnoredInTarget(taskDir, repository)
+  writeMarker(taskDir, head)
   return verdict([], [head])
 }
 

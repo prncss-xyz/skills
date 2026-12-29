@@ -23,7 +23,17 @@ The `implementation` skill assumes the target repository has:
 - **Node 22 or later**, for the script that checks the repository state. Standalone `review` needs it too.
 - **An `AGENTS.md` that names the artifacts directory**, where the project `GLOSSARY.md` lives.
 
-The script keeps its state in `checks.json` and its snapshot objects in `checks-objects` in the task directory, and writes nothing to any git directory. When a git repository holds the task directory, the script lists `checks.json` in a `.gitignore` there, so that it is never committed. It does the same for `mergeable.txt` when that repository is the target one. Standalone `review` keeps its snapshot objects in the artifacts directory.
+The script keeps persistent internal files, including `checks.json`, its atomic-write scratch file, and Git snapshot objects, under `<task-dir>/skills-state/`. Git snapshot objects live in the `objects/` subdirectory. Standalone `review` uses `<artifacts-dir>/skills-state/objects/`. The scripts never write to a Git directory or create or modify a `.gitignore`.
+
+If the task or artifacts directory is in a Git repository, add this to that repository's `.gitignore` before running the scripts:
+
+```gitignore
+skills-state/
+```
+
+If the task directory is in the target repository itself, also add `mergeable.txt` to that repository's `.gitignore` so the published marker does not dirty the working tree. In a separate artifacts repository, the marker remains available to commit.
+
+For existing task directories, remove the old `checks-objects/` directory and any top-level `checks.json` or `checks.json.tmp`, and run `start` again. The script does not migrate old runs or edit legacy ignore rules.
 
 Optional, used when present:
 

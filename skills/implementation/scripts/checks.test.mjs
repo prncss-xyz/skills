@@ -46,7 +46,7 @@ describe('outcomes', () => {
   test('an unreadable state file blocks', (t) => {
     const { taskDir, run, begin } = createFixture(t)
     begin()
-    write(taskDir, { 'checks.json': '{' })
+    write(taskDir, { 'skills-state/checks.json': '{' })
     assert.equal(run('edits', '--since', 'start').status, BLOCKED)
   })
 
@@ -281,10 +281,9 @@ describe('mergeable', () => {
     assert.equal(run('mergeable').status, PASS)
     assert.equal(readFileSync(marker, 'utf8'), head)
     assert.deepEqual(readdirSync(taskDir).toSorted(), [
-      'checks-objects',
-      'checks.json',
       'implementation.md',
       'mergeable.txt',
+      'skills-state',
     ])
   })
 

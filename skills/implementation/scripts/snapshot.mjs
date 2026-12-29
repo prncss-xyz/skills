@@ -8,14 +8,26 @@ import {
   rmSync,
   statSync,
   utimesSync,
-  writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { ensure, show } from './report.mjs'
-import { git, gitRecords, uncommittedPaths, parseEntry } from './git.mjs'
+import { spawnGit, git, gitRecords, uncommittedPaths, parseEntry } from './git.mjs'
 
-export const OBJECTS = 'checks-objects'
+export const STATE_DIR = 'skills-state'
+export const storePath = (taskDir) => join(taskDir, STATE_DIR)
+
+export const requireIgnored = (taskDir, name) => {
+  const options = { cwd: taskDir }
+  if (spawnGit(['rev-parse', '--is-inside-work-tree'], options).stdout.toString().trim() !== 'true') {
+    return
+  }
+  ensure(
+    spawnGit(['ls-files', '-z', '--', name.replace(/\/$/, '')], options).stdout.length === 0 &&
+      spawnGit(['check-ignore', '--quiet', '--', name], options).status === 0,
+    `untrack and ignore ${name} in the artifacts repository before running checks`,
+  )
+}
 
 /**
  * Returns the git options under which new objects are written to the task dir, and those of the
@@ -25,9 +37,9 @@ export const openStore = (repository, taskDir) => {
   const shared = git(['rev-parse', '--path-format=absolute', '--git-path', 'objects'], {
     cwd: repository,
   })
-  const objects = join(taskDir, OBJECTS)
+  requireIgnored(taskDir, `${STATE_DIR}/`)
+  const objects = join(storePath(taskDir), 'objects')
   mkdirSync(objects, { recursive: true })
-  writeFileSync(join(objects, '.gitignore'), '*\n')
   return {
     cwd: repository,
     env: { GIT_OBJECT_DIRECTORY: objects, GIT_ALTERNATE_OBJECT_DIRECTORIES: shared },
