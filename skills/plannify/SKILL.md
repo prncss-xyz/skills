@@ -27,7 +27,7 @@ Make sure these branches exist where relevant — they are the decisions most of
 - **Evidence**: how tests will reach and demonstrate the intended behavior, not merely exercise nearby code.
 - **Delivery**: which requirements are gates versus optional follow-ups, the first end-to-end outcome worth verifying, the order outcomes must land in, and what temporary scaffolding (stubs, flags, dual paths) is acceptable between them.
 - **Prefactoring**: whether restructuring existing code first would make the change easier — raise it only when scouted evidence supports it.
-- **Failure modes**: how the proposed design breaks. Open this branch once the decisions that shape the design are settled, and again if a later answer changes them. Dispatch a subagent with the settled design and the `## Failure modes` section of each file in [review/stacks/](../review/stacks/) that matches the work and has one. Ask it to trace, citing `path:line`:
+- **Failure modes**: how the proposed design breaks. Open this branch once the decisions that shape the design are settled, and again if a later answer changes them. Dispatch a subagent with the settled design and the files in [review/stacks/](../review/stacks/) that match the work and have a `## Failure modes` section. From those files, use only the failure modes, not the coding and test rules. Ask it to trace, citing `path:line`:
   - every entry path that reaches the changed behavior, and the states its target can be in, including repeated and overlapping requests;
   - what can change or re-enter across each callback or asynchronous step, and what releases pending state on failure or cancellation;
   - which other operations meet the same hazard.

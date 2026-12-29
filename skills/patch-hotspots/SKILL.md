@@ -1,6 +1,6 @@
 ---
 name: patch-hotspots
-description: "Find areas of the codebase that keep getting patched, trace them to architectural causes, and propose structural fixes as before/after SVG diagrams."
+description: "Find areas of the codebase that keep getting patched, trace them to architectural causes, and propose structural fixes as before/after diagrams."
 disable-model-invocation: true
 ---
 
@@ -14,6 +14,6 @@ The user wants to know whether recent patching reveals a **structural** problem.
 
 3. For each remaining cause, propose an improvement that prevents the whole class of problems structurally, not one more patch.
 
-4. Draw each proposal as a **before vs after** SVG architectural diagram: big picture, fewest words. Write one SVG per proposal to `patch-hotspots/` in the project's artifacts directory, following the applicable artifact-location instructions. Create the directory if needed.
+4. Draw each proposal as a **before vs after** architectural diagram: big picture, fewest words. Write one diagram per proposal to `patch-hotspots/` in the project's artifacts directory, following the applicable artifact-location instructions. Create the directory if needed.
 
 5. Show the user the proposals: for each, its diagram path and a one-line description of the hotspot and cause. Let the user decide which to take. Make no code changes.

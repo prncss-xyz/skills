@@ -6,7 +6,7 @@ Own source exploration, implementation, and required validation. The orchestrato
 
 If a run assigned edits produces none, explain why in the handoff, with evidence showing whether the task no longer needs implementation or what blocks the remaining work and would allow it to resume. The orchestrator must cancel or block the task with that reason.
 
-Before the first edit, read the `## Failure modes` section of each file in [../review/stacks/](../review/stacks/) that matches the change and has one. List the failure modes the change can reach and cover them with tests. After fixing a review finding, recheck the original defect and the earlier findings.
+Before the first edit, read the files in [../review/stacks/](../review/stacks/) that match the change, as the maintainability reviewer selects them. Follow their rules as defaults that repository rules override. List the failure modes they describe that the change can reach and cover them with tests. After fixing a review finding, recheck the original defect and the earlier findings.
 
 ## Adjacent work
 
@@ -33,7 +33,7 @@ Update every repository doc the task makes stale or incomplete (`AGENTS.md`, REA
 
 For documentation tasks, check each behavioral claim against the runtime before it goes into a JSDoc or other doc text, using an existing test or a throwaway probe test (kept in the scratchpad or `/tmp`, never committed). Treat claims supplied by the task text as unverified: a claim the runtime contradicts is not written; report it as a decision requiring user approval. The handoff lists each behavioral claim with its evidence (test name or probe command and result).
 
-Before returning any handoff, read and apply the repository's `CODING_STANDARDS.md` if it exists, including rules that require judgment rather than automated checks. Then read and apply the review stack files matching the change in [../review/stacks/](../review/stacks/), as the maintainability reviewer selects them; they are defaults that repository rules override.
+Before returning any handoff, read and apply the repository's `CODING_STANDARDS.md` if it exists, including rules that require judgment rather than automated checks. Then check the change against the matching stack files, including any that became relevant during implementation.
 
 Before returning any handoff, stage every task change with `git add -A`; the tree started clean, so the index holds only task changes. When the repository has a pre-commit hook (`git rev-parse --git-path hooks/pre-commit`), read it and run its staged-file step (for example `vp staged`), or the whole hook when it has no separable staged-file step. Run the whole hook with `git hook run pre-commit` once, at final validation. Fix what the hook reports and follow guidance its output gives as you would `CODING_STANDARDS.md`; when that guidance conflicts with the task's scope edges, contract, or `settled.md`, report the conflict instead of applying it. Files the hook fixes are task changes: restage them, rerun the step until it passes, and report the command, exit status, and modified files.
 
