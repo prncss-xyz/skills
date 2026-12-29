@@ -1,0 +1,14 @@
+{
+  "name": "agent-skills-workspace",
+  "private": true,
+  "engines": { "node": ">=26" },
+  "packageManager": "pnpm@11.8.0",
+  "scripts": {
+    "build": "pnpm --filter skill-cli build",
+    "check": "pnpm --filter skill-cli check",
+    "test": "pnpm --filter skill-cli test"
+  },
+  "devDependencies": {
+    "vite-plus": "0.2.9"
+  }
+}

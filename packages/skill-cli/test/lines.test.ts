@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, test } from 'node:test'
-import { PASS, FAIL, git, write, createFixture } from './fixtures.mjs'
+import { describe, test, type TestContext } from 'vite-plus/test'
+import { PASS, FAIL, git, write, createFixture, type Files } from './fixtures.ts'
 
 describe('lines', () => {
-  const measure = (t, files) => {
+  const measure = (t: TestContext, files: Files) => {
     const { repository, run, begin } = createFixture(t)
     begin()
     write(repository, files)
@@ -100,7 +100,7 @@ describe('lines', () => {
   })
 
   test('only production lines count toward the limit', (t) => {
-    const many = (count) => 'x\n'.repeat(count)
+    const many = (count: number) => 'x\n'.repeat(count)
     const allowed = measure(t, {
       'src/b.ts': many(1000),
       'src/b.test.ts': many(3000),

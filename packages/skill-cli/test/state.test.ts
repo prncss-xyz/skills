@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, test } from 'node:test'
+import { describe, test } from 'vite-plus/test'
 import {
   PASS,
   FAIL,
@@ -11,7 +11,7 @@ import {
   createRepository,
   runIn,
   createFixture,
-} from './fixtures.mjs'
+} from './fixtures.ts'
 
 describe('own files', () => {
   test('never count as changes nor get staged in a task dir inside the repository', (t) => {

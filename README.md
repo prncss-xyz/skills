@@ -14,13 +14,24 @@ This is my personal skills repo. It's tightly coupled with [my agentic control p
     - laziness-protocol, make-operations-idempotent, model-the-domain, subtract-before-you-add, test-behavior-not-implementation
 - Kun Chen (`@kunchenguid`): patch-hotspots is based on a tweet by Kun Chen
 
+## Shared checkout setup
+
+Install Node.js 26 or later and [Vite+](https://viteplus.dev/) and use the pnpm version pinned in `package.json`. From this checkout, run these commands on first setup and after updating the CLI source:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+```
+
+Point your harness at this checkout's `skills/` directory (a symlink is fine). The skills call `skills/skill-cli` by absolute path from the target repository. The launcher resolves the shared build in `packages/skill-cli/dist/` without changing the caller's working directory or installing anything. Copying individual skills out of the checkout is not supported.
+
 ## Repository preconditions for `implementation`
 
 The `implementation` skill assumes the target repository has:
 
 - **A clean working tree and at least one commit** when the skill starts. The implementer stages every task change, so the index must hold nothing else, and diffs are taken against `HEAD`.
 - **Git 2.36 or later**, for `git hook run`.
-- **Node 22 or later**, for the script that checks the repository state. Standalone `review` needs it too.
+- **Node 26 or later**, for the script that checks the repository state. Standalone `review` needs it too.
 - **An `AGENTS.md` that names the artifacts directory**, where the project `GLOSSARY.md` lives.
 
 The script keeps persistent internal files, including `checks.json`, its atomic-write scratch file, and Git snapshot objects, under `<task-dir>/skills-state/`. Git snapshot objects live in the `objects/` subdirectory. Standalone `review` uses `<artifacts-dir>/skills-state/objects/`. The scripts never write to a Git directory or create or modify a `.gitignore`.
@@ -48,4 +59,4 @@ Optional, used when present:
 
 ## Development
 
-Run `node --test` from the repository root to test the skill scripts.
+Run `pnpm check` to type-check the CLI and `pnpm test` to build it with Vite+ and run the tests with `vp test` against the shared launcher.

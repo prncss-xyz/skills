@@ -1,8 +1,8 @@
 import { basename, extname } from 'node:path'
-import { show, verdict } from './report.mjs'
-import { spawnGit, gitBytes, git, findRepository } from './git.mjs'
-import { openStore, takeSnapshot, diffTree } from './snapshot.mjs'
-import { readState } from './state.mjs'
+import { ensure, show, verdict } from './report.ts'
+import { spawnGit, gitBytes, git, findRepository } from './git.ts'
+import { openStore, takeSnapshot, diffTree } from './snapshot.ts'
+import { readState } from './state.ts'
 
 export const PRODUCTION_LIMIT = 1000
 
@@ -24,7 +24,7 @@ const RESOURCE_EXTENSIONS = new Set(
 
 const CATEGORIES = ['production', 'tests', 'docs', 'resources', 'generated']
 
-const categorize = (path, binary) => {
+const categorize = (path: string, binary: boolean) => {
   const name = basename(path)
   const extension = extname(name).toLowerCase()
   const directories = path.split('/').slice(0, -1)
@@ -38,7 +38,7 @@ const categorize = (path, binary) => {
   return ['.md', '.mdx', '.rst'].includes(extension) ? 'docs' : 'production'
 }
 
-const parseNumstat = (records) => {
+const parseNumstat = (records: string[]) => {
   const files = []
   for (let i = 0; i < records.length; i += 1) {
     const [added, deleted, ...rest] = records[i].split('\t')
@@ -60,8 +60,8 @@ const parseNumstat = (records) => {
  * Counts a file that numstat gives no counts for: either binary, or text that git attributes
  * exclude from diffs, whose lines still count.
  */
-const recount = (options, before, after, file) => {
-  const findBlob = (tree, path) => {
+const recount = (options: ReturnType<typeof openStore>, before: string, after: string, file: ReturnType<typeof parseNumstat>[number]) => {
+  const findBlob = (tree: string, path: string) => {
     const found = spawnGit(['rev-parse', '--verify', '--quiet', `${tree}:${path}`], options)
     return found.status === 0
       ? found.stdout.toString().trim()
@@ -86,11 +86,11 @@ const recount = (options, before, after, file) => {
     options,
   )
   const hunks = [...patch.matchAll(/^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/gm)]
-  const total = (side) => hunks.reduce((sum, hunk) => sum + Number(hunk[side] ?? 1), 0)
+  const total = (side: number) => hunks.reduce((sum, hunk) => sum + Number(hunk[side] ?? 1), 0)
   return { ...file, added: total(2), deleted: total(1) }
 }
 
-const measure = (store, before, after) =>
+const measure = (store: ReturnType<typeof openStore>, before: string, after: string) =>
   parseNumstat(diffTree(store, ['--find-renames', '-l0', '--numstat'], before, after)).map(
     (file) =>
       file.added === '-'
@@ -98,7 +98,7 @@ const measure = (store, before, after) =>
         : { ...file, added: Number(file.added), deleted: Number(file.deleted) },
   )
 
-export const countLines = ({ taskDir }) => {
+export const countLines = ({ taskDir }: { taskDir: string }) => {
   const repository = findRepository()
   const state = readState(taskDir, repository)
   const store = openStore(repository, taskDir)
@@ -107,7 +107,7 @@ export const countLines = ({ taskDir }) => {
     ...file,
     category: categorize(file.after, file.binary),
   }))
-  const sum = (selected, key) => selected.reduce((total, file) => total + file[key], 0)
+  const sum = (selected: typeof files, key: 'added' | 'deleted') => selected.reduce((total, file) => total + file[key], 0)
   const totals = CATEGORIES.map((category) => {
     const selected = files.filter((file) => file.category === category)
     return {
@@ -118,6 +118,7 @@ export const countLines = ({ taskDir }) => {
     }
   })
   const production = totals.find(({ category }) => category === 'production')
+  ensure(production, 'missing production line count')
   const size = production.added + production.deleted
   return verdict(
     size > PRODUCTION_LIMIT

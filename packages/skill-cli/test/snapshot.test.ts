@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, test } from 'node:test'
+import { describe, test, type TestContext } from 'vite-plus/test'
 import { setTimeout } from 'node:timers/promises'
 import {
   PASS,
@@ -13,7 +13,8 @@ import {
   runIn,
   createFixture,
   treeFiles,
-} from './fixtures.mjs'
+  type Files,
+} from './fixtures.ts'
 
 describe('snapshot', () => {
   test('holds tracked and non-ignored untracked contents, tracked ignored files included', (t) => {
@@ -82,7 +83,7 @@ describe('snapshot', () => {
 })
 
 describe('nested repositories', () => {
-  const createNested = (t) => {
+  const createNested = (t: TestContext) => {
     const fixture = createFixture(t)
     const library = join(fixture.root, 'library')
     createRepository(library, { 'l.ts': 'l\n' })
@@ -92,7 +93,7 @@ describe('nested repositories', () => {
     return { ...fixture, nested: join(fixture.repository, 'vendor/sous module') }
   }
 
-  const assertBlocked = ({ repository, run }, tree) => {
+  const assertBlocked = ({ repository, run }: ReturnType<typeof createNested>, tree: string) => {
     const attempts = [
       run('snapshot'),
       run('evidence', tree),
@@ -107,7 +108,7 @@ describe('nested repositories', () => {
     }
   }
 
-  for (const [name, files] of Object.entries({
+  for (const [name, files] of Object.entries<Files>({
     modified: { 'l.ts': 'edited\n' },
     untracked: { 'new.ts': 'n\n' },
   })) {

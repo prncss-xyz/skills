@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
-import { parseArgs } from 'node:util'
-import { PASS, FAIL, BLOCKED, ensure, show, plural, verdict } from './report.mjs'
-import { spawnGit, git, gitRecords, findRepository, uncommittedPaths, parseEntry } from './git.mjs'
+import { parseArgs, type ParseArgsConfig } from 'node:util'
+import { PASS, FAIL, BLOCKED, ensure, show, plural, verdict, errorMessage } from './report.ts'
+import { spawnGit, git, gitRecords, findRepository, uncommittedPaths, parseEntry } from './git.ts'
 import {
   STATE_DIR,
   openStore,
@@ -12,7 +12,7 @@ import {
   changedFiles,
   listChanges,
   storeArtifact,
-} from './snapshot.mjs'
+} from './snapshot.ts'
 import {
   MARKER,
   writeMarker,
@@ -21,10 +21,10 @@ import {
   readState,
   findSnapshot,
   removeMarker,
-} from './state.mjs'
-import { PRODUCTION_LIMIT, countLines } from './lines.mjs'
+} from './state.ts'
+import { PRODUCTION_LIMIT, countLines } from './lines.ts'
 
-const USAGE = `Usage: node checks.mjs <command> [options], run from inside the target repository.
+const USAGE = `Usage: skill-cli <command> [options], run from inside the target repository.
 
 Exit status: 0 the check passed, 20 it failed, anything else it could not run.
 The first output line repeats it as PASS, FAIL or BLOCKED.
@@ -53,12 +53,16 @@ The first output line repeats it as PASS, FAIL or BLOCKED.
 
 Internal state and new git objects go to ${STATE_DIR} in the task dir: nothing is written to a git directory.`
 
-const requireMarkerIgnoredInTarget = (taskDir, repository) => {
+type TaskArgs = { taskDir: string }
+type SinceArgs = TaskArgs & { since?: string }
+type PathArgs = SinceArgs & { positionals: string[] }
+
+const requireMarkerIgnoredInTarget = (taskDir: string, repository: string) => {
   const root = spawnGit(['rev-parse', '--show-toplevel'], { cwd: taskDir })
   if (root.stdout.toString().replace(/\n$/, '') === repository) requireIgnored(taskDir, MARKER)
 }
 
-const start = ({ taskDir }) => {
+const start = ({ taskDir }: TaskArgs) => {
   const problems = removeMarker(taskDir)
   if (problems.length > 0) return verdict(problems)
   requireIgnored(taskDir, `${STATE_DIR}/`)
@@ -75,7 +79,7 @@ const start = ({ taskDir }) => {
   )
 }
 
-const baseline = ({ taskDir, 'at-head': atHead = false }) => {
+const baseline = ({ taskDir, 'at-head': atHead = false }: TaskArgs & { 'at-head'?: boolean }) => {
   const repository = findRepository()
   const state = readStarted(taskDir, repository)
   ensure(state.baseline === undefined, 'a task baseline is already recorded: run start first')
@@ -91,7 +95,7 @@ const baseline = ({ taskDir, 'at-head': atHead = false }) => {
   return verdict([], [`head ${head}`, `baseline ${base}`, `start ${tree}`])
 }
 
-const snapshot = ({ taskDir, name, artifact = [] }) => {
+const snapshot = ({ taskDir, name, artifact = [] }: TaskArgs & { name?: string; artifact?: string[] }) => {
   const repository = findRepository()
   const store = openStore(repository, taskDir)
   if (name === undefined) {
@@ -125,7 +129,8 @@ const snapshot = ({ taskDir, name, artifact = [] }) => {
   )
 }
 
-const edits = ({ taskDir, since }) => {
+const edits = ({ taskDir, since }: SinceArgs) => {
+  ensure(since !== undefined, '--since is required')
   const repository = findRepository()
   const state = readState(taskDir, repository)
   const before = findSnapshot(state, since)
@@ -151,13 +156,14 @@ const edits = ({ taskDir, since }) => {
   ])
 }
 
-const canonicalPath = (path) => {
+const canonicalPath = (path: string): string => {
   const parent = dirname(path)
   if (parent === path) return path
   return join(existsSync(parent) ? realpathSync(parent) : canonicalPath(parent), basename(path))
 }
 
-const paths = ({ taskDir, since, positionals }) => {
+const paths = ({ taskDir, since, positionals }: PathArgs) => {
+  ensure(since !== undefined, '--since is required')
   ensure(positionals.length > 0, 'no paths given')
   const repository = findRepository()
   const before = findSnapshot(readState(taskDir, repository), since)
@@ -167,9 +173,9 @@ const paths = ({ taskDir, since, positionals }) => {
   const entries = gitRecords(['ls-tree', '-r', '-z', tree], store).map(parseEntry)
   const nested = entries.filter((entry) => entry.nested).map(({ path }) => path)
 
-  const inspect = (argument) => {
+  const inspect = (argument: string) => {
     const path = relative(repository, canonicalPath(resolve(repository, argument)))
-    const covers = (file) => path === '' || file === path || file.startsWith(`${path}/`)
+    const covers = (file: string) => path === '' || file === path || file.startsWith(`${path}/`)
     if (path === '..' || path.startsWith('../') || isAbsolute(path)) {
       return { type: 'unverifiable', reason: 'outside the repository' }
     }
@@ -181,7 +187,7 @@ const paths = ({ taskDir, since, positionals }) => {
     const ignored = spawnGit(['check-ignore', '--quiet', '--no-index', '--', `./${path}`], {
       cwd: repository,
     })
-    ensure(ignored.status <= 1, `git check-ignore failed: ${ignored.stderr.toString().trim()}`)
+    ensure(ignored.status !== null && ignored.status <= 1, `git check-ignore failed: ${ignored.stderr.toString().trim()}`)
     return ignored.status === 0
       ? { type: 'unverifiable', reason: 'gitignored' }
       : { type: 'unchanged', reason: 'no such file' }
@@ -198,7 +204,7 @@ const paths = ({ taskDir, since, positionals }) => {
   return blocked ? { status: BLOCKED, lines } : verdict(lines)
 }
 
-const evidence = ({ taskDir, positionals }) => {
+const evidence = ({ taskDir, positionals }: TaskArgs & { positionals: string[] }) => {
   ensure(
     positionals.length === 1 && /^[0-9a-f]{40,64}$/.test(positionals[0]),
     'evidence takes one full tree SHA',
@@ -215,7 +221,7 @@ const evidence = ({ taskDir, positionals }) => {
   )
 }
 
-const smallChangeProblems = (taskDir) => {
+const smallChangeProblems = (taskDir: string) => {
   const report = join(taskDir, 'implementation.md')
   if (!existsSync(report)) return ['implementation.md is missing']
   const verdicts = readFileSync(report, 'utf8')
@@ -229,7 +235,7 @@ const smallChangeProblems = (taskDir) => {
     : [`the Small change line is not exactly "**Small change:** yes": ${show(verdicts[0])}`]
 }
 
-const mergeable = ({ taskDir }) => {
+const mergeable = ({ taskDir }: TaskArgs) => {
   const stale = removeMarker(taskDir)
   if (stale.length > 0) return verdict(stale)
   const repository = findRepository()
@@ -251,15 +257,14 @@ const mergeable = ({ taskDir }) => {
   return verdict([], [head])
 }
 
-const taskDirOption = { 'task-dir': { type: 'string' } }
-const sinceOption = { since: { type: 'string' } }
+const taskDirOption = { 'task-dir': { type: 'string' } } as const
+const sinceOption = { since: { type: 'string' } } as const
 
 const COMMANDS = {
-  start: { run: start, options: taskDirOption, required: ['task-dir'] },
+  start: { run: start, options: taskDirOption },
   baseline: {
     run: baseline,
     options: { ...taskDirOption, 'at-head': { type: 'boolean' } },
-    required: ['task-dir'],
   },
   snapshot: {
     run: snapshot,
@@ -268,43 +273,47 @@ const COMMANDS = {
       name: { type: 'string' },
       artifact: { type: 'string', multiple: true },
     },
-    required: ['task-dir'],
   },
   edits: {
     run: edits,
     options: { ...taskDirOption, ...sinceOption },
-    required: ['task-dir', 'since'],
   },
   paths: {
     run: paths,
     options: { ...taskDirOption, ...sinceOption },
-    required: ['task-dir', 'since'],
     allowPositionals: true,
   },
   evidence: {
     run: evidence,
     options: taskDirOption,
-    required: ['task-dir'],
     allowPositionals: true,
   },
-  lines: { run: countLines, options: taskDirOption, required: ['task-dir'] },
-  mergeable: { run: mergeable, options: taskDirOption, required: ['task-dir'] },
-}
+  lines: { run: countLines, options: taskDirOption },
+  mergeable: { run: mergeable, options: taskDirOption },
+} as const satisfies Record<string, { run: unknown; options: ParseArgsConfig['options']; allowPositionals?: boolean }>
 
-const runCommand = (command, args) => {
+const runCommand = (command: string, args: string[]) => {
   ensure(Object.hasOwn(COMMANDS, command), `unknown command\n${USAGE}`)
-  const { run, options, required, allowPositionals = false } = COMMANDS[command]
+  const config = COMMANDS[command as keyof typeof COMMANDS]
+  const { run, options } = config
+  const allowPositionals = 'allowPositionals' in config && config.allowPositionals
   const { values, positionals } = parseArgs({ args, options, allowPositionals })
-  for (const name of required) ensure(values[name] !== undefined, `--${name} is required`)
-  const { 'task-dir': taskDir, ...rest } = values
+  const parsed: Record<string, unknown> = values
+  const { 'task-dir': taskDir, 'at-head': atHead, artifact, name, since } = parsed
+  ensure(typeof taskDir === 'string', '--task-dir is required')
   return run({
-    ...rest,
+    taskDir: realpathSync(taskDir),
     positionals,
-    taskDir: taskDir === undefined ? undefined : realpathSync(taskDir),
+    'at-head': atHead === true,
+    artifact: Array.isArray(artifact) && artifact.every((path) => typeof path === 'string')
+      ? artifact
+      : undefined,
+    name: typeof name === 'string' ? name : undefined,
+    since: typeof since === 'string' ? since : undefined,
   })
 }
 
-const main = ([command = '', ...args]) => {
+const main = ([command = '', ...args]: string[]) => {
   if (command === '--help') {
     console.log(USAGE)
     return PASS
@@ -313,7 +322,7 @@ const main = ([command = '', ...args]) => {
     try {
       return runCommand(command, args)
     } catch (error) {
-      return { status: BLOCKED, lines: [error.message] }
+      return { status: BLOCKED, lines: [errorMessage(error)] }
     }
   }
   const { status, lines } = attempt()

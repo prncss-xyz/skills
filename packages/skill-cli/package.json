@@ -1,0 +1,16 @@
+{
+  "name": "skill-cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=26" },
+  "scripts": {
+    "build": "vp pack src/checks.ts --target node26",
+    "check": "tsc --noEmit",
+    "test": "pnpm run build && vp test"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}

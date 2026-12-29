@@ -1,2 +1,5 @@
 skills/synced/
 skills/.trash/
+
+node_modules/
+/packages/skill-cli/dist/

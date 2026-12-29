@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+checkout=$(CDPATH='' cd -P -- "$(dirname -- "$0")" && cd .. && pwd -P)
+cli="$checkout/packages/skill-cli/dist/checks.mjs"
+if [ ! -f "$cli" ]; then
+  printf 'BLOCKED skill-cli\nBuild missing. Run `pnpm install --frozen-lockfile` and `pnpm build` in %s.\n' "$checkout" >&2
+  exit 2
+fi
+exec node "$cli" "$@"

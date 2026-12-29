@@ -1,13 +1,19 @@
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ensure } from './report.mjs'
-import { storePath } from './snapshot.mjs'
+import { ensure, errorMessage } from './report.ts'
+import { storePath } from './snapshot.ts'
 
 export const STATE = 'checks.json'
 export const MARKER = 'mergeable.txt'
-const temporary = (name) => `${name}.tmp`
+type Snapshot = { tree: string; artifacts: Record<string, string | null> }
+type TaskState = { repository: string; snapshots: Record<string, Snapshot> } & (
+  | { head?: undefined; baseline?: undefined }
+  | { head: string; baseline: string }
+)
 
-const replaceFile = (directory, name, contents, scratchDirectory = directory) => {
+const temporary = (name: string) => `${name}.tmp`
+
+const replaceFile = (directory: string, name: string, contents: string, scratchDirectory = directory) => {
   const scratch = join(scratchDirectory, temporary(name))
   try {
     writeFileSync(scratch, contents)
@@ -17,16 +23,16 @@ const replaceFile = (directory, name, contents, scratchDirectory = directory) =>
   }
 }
 
-export const writeState = (taskDir, state) =>
+export const writeState = (taskDir: string, state: TaskState) =>
   replaceFile(storePath(taskDir), STATE, `${JSON.stringify(state, null, 2)}\n`)
 
-export const writeMarker = (taskDir, head) =>
+export const writeMarker = (taskDir: string, head: string) =>
   replaceFile(taskDir, MARKER, head, storePath(taskDir))
 
-export const readStarted = (taskDir, repository) => {
+export const readStarted = (taskDir: string, repository: string) => {
   const path = join(storePath(taskDir), STATE)
   ensure(existsSync(path), `no ${STATE} in the checks store: run start first`)
-  const state = JSON.parse(readFileSync(path, 'utf8'))
+  const state: TaskState = JSON.parse(readFileSync(path, 'utf8'))
   ensure(
     state.repository === repository,
     `${STATE} belongs to ${state.repository}, not ${repository}`,
@@ -34,13 +40,13 @@ export const readStarted = (taskDir, repository) => {
   return state
 }
 
-export const readState = (taskDir, repository) => {
+export const readState = (taskDir: string, repository: string) => {
   const state = readStarted(taskDir, repository)
   ensure(state.baseline !== undefined, 'no task baseline recorded: run baseline first')
   return state
 }
 
-export const findSnapshot = (state, name) => {
+export const findSnapshot = (state: TaskState, name: string) => {
   ensure(
     Object.hasOwn(state.snapshots, name),
     `no snapshot named ${name}; recorded: ${Object.keys(state.snapshots).join(', ')}`,
@@ -48,11 +54,11 @@ export const findSnapshot = (state, name) => {
   return state.snapshots[name]
 }
 
-export const removeMarker = (taskDir) => {
+export const removeMarker = (taskDir: string) => {
   try {
     rmSync(join(taskDir, MARKER), { force: true })
     return []
   } catch (error) {
-    return [`${MARKER} could not be removed: ${error.message}`]
+    return [`${MARKER} could not be removed: ${errorMessage(error)}`]
   }
 }

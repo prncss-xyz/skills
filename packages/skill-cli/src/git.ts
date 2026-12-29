@@ -1,8 +1,19 @@
 import { spawnSync } from 'node:child_process'
 import { devNull } from 'node:os'
-import { ensure } from './report.mjs'
+import { ensure } from './report.ts'
 
-export const spawnGit = (args, { cwd, input, index, env, config = [] } = {}) => {
+export type GitOptions = {
+  cwd?: string
+  input?: string | Buffer
+  index?: string
+  env?: NodeJS.ProcessEnv
+  config?: string[]
+}
+
+export const spawnGit = (
+  args: string[],
+  { cwd, input, index, env, config = [] }: GitOptions = {},
+) => {
   const result = spawnSync(
     'git',
     [
@@ -28,20 +39,20 @@ export const spawnGit = (args, { cwd, input, index, env, config = [] } = {}) => 
   return result
 }
 
-export const gitBytes = (args, options) => {
+export const gitBytes = (args: string[], options?: GitOptions) => {
   const { status, stdout, stderr } = spawnGit(args, options)
   ensure(status === 0, `git ${args[0]} failed: ${stderr.toString().trim()}`)
   return stdout
 }
 
-export const git = (args, options) => gitBytes(args, options).toString().replace(/\n$/, '')
+export const git = (args: string[], options?: GitOptions) => gitBytes(args, options).toString().replace(/\n$/, '')
 
-export const gitRecords = (args, options) =>
+export const gitRecords = (args: string[], options?: GitOptions) =>
   gitBytes(args, options).toString().split('\0').slice(0, -1)
 
 export const findRepository = () => git(['rev-parse', '--show-toplevel'])
 
-export const uncommittedPaths = (cwd) =>
+export const uncommittedPaths = (cwd: string) =>
   gitRecords(
     [
       'status',
@@ -54,7 +65,7 @@ export const uncommittedPaths = (cwd) =>
     { cwd },
   )
 
-export const parseEntry = (entry) => ({
+export const parseEntry = (entry: string) => ({
   nested: entry.startsWith('160000 '),
   path: entry.slice(entry.indexOf('\t') + 1),
 })

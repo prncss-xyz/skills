@@ -12,7 +12,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { join } from 'node:path'
-import { describe, test } from 'node:test'
+import { describe, test, type TestContext } from 'vite-plus/test'
 import {
   PASS,
   FAIL,
@@ -22,7 +22,7 @@ import {
   createRepository,
   runIn,
   createFixture,
-} from './fixtures.mjs'
+} from './fixtures.ts'
 
 describe('outcomes', () => {
   test('a check that cannot run is neither a pass nor a failure', (t) => {
@@ -73,7 +73,7 @@ describe('outcomes', () => {
       index: readFileSync(join(repository, '.git/index'), 'base64'),
       refs: git(repository, 'for-each-ref'),
       head: git(repository, 'rev-parse', 'HEAD'),
-      names: readdirSync(repository, { recursive: true })
+      names: readdirSync(repository, { recursive: true, encoding: 'utf8' })
         .filter((path) => !path.startsWith('.git'))
         .toSorted(),
       contents: readFileSync(join(repository, 'src/a.ts'), 'utf8'),
@@ -93,9 +93,9 @@ describe('outcomes', () => {
 
   test('runs with a read-only git directory', (t) => {
     const { repository, taskDir, run, snapshot } = createFixture(t)
-    const setWritable = (writable) => {
+    const setWritable = (writable: boolean) => {
       const directory = join(repository, '.git')
-      for (const path of ['', ...readdirSync(directory, { recursive: true })]) {
+      for (const path of ['', ...readdirSync(directory, { recursive: true, encoding: 'utf8' })]) {
         const { mode } = statSync(join(directory, path))
         chmodSync(join(directory, path), writable ? mode | 0o200 : mode & ~0o222)
       }
@@ -128,7 +128,7 @@ describe('outcomes', () => {
     const worktree = join(root, 'arbre lié')
     git(repository, 'worktree', 'add', '--quiet', '-b', 'task', worktree)
     const cwd = join(worktree, 'src')
-    const run = (command, ...args) => runIn(cwd, command, '--task-dir', taskDir, ...args)
+    const run = (command: string, ...args: string[]) => runIn(cwd, command, '--task-dir', taskDir, ...args)
     write(repository, { 'main only.ts': 'm\n' })
     assert.equal(run('start').status, PASS)
     assert.equal(run('baseline').status, PASS)
@@ -200,7 +200,7 @@ describe('paths', () => {
     run('snapshot', '--name', 'fix-1')
     write(repository, { 'src/[id] é.ts': 'fixed\n' })
     const absolute = join(repository, 'src/[id] é.ts')
-    const check = (...args) => run('paths', '--since', 'fix-1', '--', ...args)
+    const check = (...args: string[]) => run('paths', '--since', 'fix-1', '--', ...args)
     assert.equal(check('src/[id] é.ts', absolute).status, PASS)
     const result = check('src/a.ts', 'src/[id] é.ts', 'missing.ts')
     assert.equal(result.status, FAIL)
@@ -235,7 +235,7 @@ describe('paths', () => {
     begin()
     write(repository, { 'x.log': 'x' })
     const outside = join(root, 'elsewhere.md')
-    const check = (...args) => run('paths', '--since', 'start', '--', ...args)
+    const check = (...args: string[]) => run('paths', '--since', 'start', '--', ...args)
     const result = check('x.log', outside)
     assert.equal(result.status, BLOCKED)
     assert.deepEqual(result.lines, [
@@ -265,7 +265,7 @@ describe('evidence', () => {
 })
 
 describe('mergeable', () => {
-  const finish = (t, report) => {
+  const finish = (t: TestContext, report: string | undefined) => {
     const fixture = createFixture(t)
     fixture.begin()
     write(fixture.repository, { 'src/a.ts': 'edited\n' })
