@@ -17,7 +17,7 @@ import {
 
 describe('snapshot', () => {
   test('holds tracked and non-ignored untracked contents, tracked ignored files included', (t) => {
-    const { repository, snapshot } = createFixture(t, {
+    const { repository, snapshot, stored } = createFixture(t, {
       files: {
         '.gitignore': 'dist/\n*.log\n',
         'dist/kept.js': 'k\n',
@@ -33,13 +33,13 @@ describe('snapshot', () => {
       'ñ b.ts': 'n',
     })
     const tree = snapshot()
-    assert.deepEqual(treeFiles(repository, tree).toSorted(), [
+    assert.deepEqual(treeFiles(stored, tree).toSorted(), [
       '.gitignore',
       'dist/kept.js',
       'src/a.ts',
       'ñ b.ts',
     ])
-    assert.equal(git(repository, 'show', `${tree}:dist/kept.js`), 'edited')
+    assert.equal(stored('show', `${tree}:dist/kept.js`), 'edited')
   })
 
   test('does not depend on what is staged', (t) => {
@@ -51,12 +51,12 @@ describe('snapshot', () => {
   })
 
   test('sees a same-size edit made in the second the index was written', async (t) => {
-    const { repository, snapshot } = createFixture(t)
+    const { repository, snapshot, stored } = createFixture(t)
     write(repository, { 'src/a.ts': '1\n' })
     git(repository, 'add', '--all')
     write(repository, { 'src/a.ts': '2\n' })
     await setTimeout(1100)
-    assert.equal(git(repository, 'show', `${snapshot()}:src/a.ts`), '2')
+    assert.equal(stored('show', `${snapshot()}:src/a.ts`), '2')
   })
 
   test('keeps named snapshots and the starting HEAD in checks.json', (t) => {
@@ -94,8 +94,8 @@ describe('nested repositories', () => {
 
   const assertBlocked = ({ repository, run }, tree) => {
     const attempts = [
-      runIn(repository, 'snapshot'),
-      runIn(repository, 'evidence', tree),
+      run('snapshot'),
+      run('evidence', tree),
       run('snapshot', '--name', 'fix-1'),
       run('edits', '--since', 'start'),
       run('paths', '--since', 'start', '--', 'src/a.ts'),

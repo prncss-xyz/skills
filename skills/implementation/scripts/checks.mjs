@@ -3,12 +3,19 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:pat
 import { parseArgs } from 'node:util'
 import { PASS, FAIL, BLOCKED, ensure, show, plural, verdict } from './report.mjs'
 import { spawnGit, git, gitRecords, findRepository, uncommittedPaths, parseEntry } from './git.mjs'
-import { takeSnapshot, changedFiles, listChanges, storeArtifact } from './snapshot.mjs'
+import {
+  OBJECTS,
+  openStore,
+  takeSnapshot,
+  changedFiles,
+  listChanges,
+  storeArtifact,
+} from './snapshot.mjs'
 import {
   STATE,
   MARKER,
   replaceFile,
-  excludeOwnFiles,
+  ignoreOwnFiles,
   writeState,
   readStarted,
   readState,
@@ -28,22 +35,24 @@ The first output line repeats it as PASS, FAIL or BLOCKED.
   baseline  --task-dir <dir> [--at-head]
             Record HEAD, the task baseline and the snapshot "start". The baseline is the
             current contents, or those of HEAD with --at-head.
-  snapshot  Print the tree SHA of the current contents and store nothing.
-  snapshot  --task-dir <dir> --name <name> [--artifact <path>]...
-            Store the snapshot, and the contents of each artifact, under an unused name.
-            Relative artifact paths start at the task dir.
+  snapshot  --task-dir <dir> [--name <name> [--artifact <path>]...]
+            Print the tree SHA of the current contents. With --name, record the snapshot, and the
+            contents of each artifact, under an unused name. Relative artifact paths start at the
+            task dir.
   edits     --task-dir <dir> --since <name>
             Fail when nothing changed since the snapshot, or the task baseline is unchanged.
   paths     --task-dir <dir> --since <name> -- <path>...
             Fail when a path is unchanged since the snapshot. Relative paths start at the
             repository root.
-  evidence  <tree>
+  evidence  --task-dir <dir> <tree>
             Fail when the current contents differ from the tree, listing the files.
   lines     --task-dir <dir>
             Count the lines changed since the task baseline by category. Fail when
             production lines exceed ${PRODUCTION_LIMIT}.
   mergeable --task-dir <dir>
-            Write ${MARKER} when its conditions hold, else leave none and say why.`
+            Write ${MARKER} when its conditions hold, else leave none and say why.
+
+New git objects go to ${OBJECTS} in the task dir: nothing is written to a git directory.`
 
 const start = ({ taskDir }) => {
   const problems = removeMarker(taskDir)
@@ -51,7 +60,8 @@ const start = ({ taskDir }) => {
   ensure(!isTracked(taskDir, STATE), `git tracks ${STATE} in the task dir: untrack it`)
   rmSync(join(taskDir, STATE), { force: true })
   const repository = findRepository()
-  excludeOwnFiles(taskDir, repository)
+  rmSync(join(taskDir, OBJECTS), { recursive: true, force: true })
+  ignoreOwnFiles(taskDir, repository)
   writeState(taskDir, { repository, snapshots: {} })
   const dirty = uncommittedPaths(repository)
   return verdict(
@@ -65,7 +75,7 @@ const baseline = ({ taskDir, 'at-head': atHead = false }) => {
   const state = readStarted(taskDir, repository)
   ensure(state.baseline === undefined, 'a task baseline is already recorded: run start first')
   const head = git(['rev-parse', '--verify', 'HEAD^{commit}'], { cwd: repository })
-  const tree = takeSnapshot(repository)
+  const tree = takeSnapshot(openStore(repository, taskDir))
   const base = atHead ? git(['rev-parse', '--verify', `${head}^{tree}`], { cwd: repository }) : tree
   writeState(taskDir, {
     repository,
@@ -78,11 +88,12 @@ const baseline = ({ taskDir, 'at-head': atHead = false }) => {
 
 const snapshot = ({ taskDir, name, artifact = [] }) => {
   const repository = findRepository()
-  if (taskDir === undefined) {
-    ensure(name === undefined && artifact.length === 0, '--name and --artifact need --task-dir')
-    return verdict([], [takeSnapshot(repository)])
+  const store = openStore(repository, taskDir)
+  if (name === undefined) {
+    ensure(artifact.length === 0, '--artifact needs --name')
+    return verdict([], [takeSnapshot(store)])
   }
-  ensure(/^[a-z0-9][a-z0-9-]*$/.test(name ?? ''), '--name must be lowercase words joined by -')
+  ensure(/^[a-z0-9][a-z0-9-]*$/.test(name), '--name must be lowercase words joined by -')
   const state = readState(taskDir, repository)
   if (Object.hasOwn(state.snapshots, name)) {
     return verdict([`snapshot ${name} already exists and was kept: ${state.snapshots[name].tree}`])
@@ -90,10 +101,10 @@ const snapshot = ({ taskDir, name, artifact = [] }) => {
   const artifacts = Object.fromEntries(
     artifact.map((path) => {
       const absolute = resolve(taskDir, path)
-      return [absolute, storeArtifact(repository, absolute)]
+      return [absolute, storeArtifact(store, absolute)]
     }),
   )
-  const tree = takeSnapshot(repository)
+  const tree = takeSnapshot(store)
   writeState(taskDir, {
     ...state,
     snapshots: { ...state.snapshots, [name]: { tree, artifacts } },
@@ -113,14 +124,15 @@ const edits = ({ taskDir, since }) => {
   const repository = findRepository()
   const state = readState(taskDir, repository)
   const before = findSnapshot(state, since)
-  const tree = takeSnapshot(repository)
-  const changes = changedFiles(repository, before.tree, tree)
+  const store = openStore(repository, taskDir)
+  const tree = takeSnapshot(store)
+  const changes = changedFiles(store, before.tree, tree)
   const artifacts = Object.entries(before.artifacts)
-    .map(([path, old]) => ({ path, old, current: storeArtifact(repository, path) }))
+    .map(([path, old]) => ({ path, old, current: storeArtifact(store, path) }))
     .filter(({ old, current }) => old !== current)
   const problems = [
     ...(changes.length + artifacts.length === 0 ? [`no edits since ${since}`] : []),
-    ...(changedFiles(repository, state.baseline, tree).length === 0
+    ...(changedFiles(store, state.baseline, tree).length === 0
       ? ['no uncommitted task changes remain']
       : []),
   ]
@@ -144,9 +156,10 @@ const paths = ({ taskDir, since, positionals }) => {
   ensure(positionals.length > 0, 'no paths given')
   const repository = findRepository()
   const before = findSnapshot(readState(taskDir, repository), since)
-  const tree = takeSnapshot(repository)
-  const changed = changedFiles(repository, before.tree, tree).map(({ path }) => path)
-  const entries = gitRecords(['ls-tree', '-r', '-z', tree], { cwd: repository }).map(parseEntry)
+  const store = openStore(repository, taskDir)
+  const tree = takeSnapshot(store)
+  const changed = changedFiles(store, before.tree, tree).map(({ path }) => path)
+  const entries = gitRecords(['ls-tree', '-r', '-z', tree], store).map(parseEntry)
   const nested = entries.filter((entry) => entry.nested).map(({ path }) => path)
 
   const inspect = (argument) => {
@@ -180,15 +193,15 @@ const paths = ({ taskDir, since, positionals }) => {
   return blocked ? { status: BLOCKED, lines } : verdict(lines)
 }
 
-const evidence = ({ positionals }) => {
+const evidence = ({ taskDir, positionals }) => {
   ensure(
     positionals.length === 1 && /^[0-9a-f]{40,64}$/.test(positionals[0]),
     'evidence takes one full tree SHA',
   )
-  const repository = findRepository()
-  const reported = git(['rev-parse', '--verify', `${positionals[0]}^{tree}`], { cwd: repository })
-  const tree = takeSnapshot(repository)
-  const changes = changedFiles(repository, reported, tree)
+  const store = openStore(findRepository(), taskDir)
+  const reported = git(['rev-parse', '--verify', `${positionals[0]}^{tree}`], store)
+  const tree = takeSnapshot(store)
+  const changes = changedFiles(store, reported, tree)
   return verdict(
     changes.length === 0
       ? []
@@ -249,7 +262,7 @@ const COMMANDS = {
       name: { type: 'string' },
       artifact: { type: 'string', multiple: true },
     },
-    required: [],
+    required: ['task-dir'],
   },
   edits: {
     run: edits,
@@ -262,7 +275,12 @@ const COMMANDS = {
     required: ['task-dir', 'since'],
     allowPositionals: true,
   },
-  evidence: { run: evidence, options: {}, required: [], allowPositionals: true },
+  evidence: {
+    run: evidence,
+    options: taskDirOption,
+    required: ['task-dir'],
+    allowPositionals: true,
+  },
   lines: { run: countLines, options: taskDirOption, required: ['task-dir'] },
   mergeable: { run: mergeable, options: taskDirOption, required: ['task-dir'] },
 }

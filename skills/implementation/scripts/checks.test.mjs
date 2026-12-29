@@ -6,6 +6,7 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  statSync,
   symlinkSync,
   utimesSync,
   writeFileSync,
@@ -30,8 +31,8 @@ describe('outcomes', () => {
       runIn(repository, 'unknown'),
       runIn(repository, 'edits', '--since', 'start'),
       runIn(repository, 'start', '--task-dir', join(root, 'missing')),
-      runIn(root, 'snapshot'),
-      runIn(repository, 'evidence', '0'.repeat(40)),
+      runIn(root, 'snapshot', '--task-dir', root),
+      run('evidence', '0'.repeat(40)),
       run('baseline'),
       run('lines'),
       run('mergeable'),
@@ -82,12 +83,44 @@ describe('outcomes', () => {
     run('snapshot', '--name', 'fix-1')
     run('edits', '--since', 'start')
     run('paths', '--since', 'start', '--', 'src/a.ts')
-    runIn(repository, 'evidence', tree)
+    run('evidence', tree)
     run('lines')
     run('mergeable')
     run('start')
     run('baseline')
     assert.deepEqual(observe(), before)
+  })
+
+  test('runs with a read-only git directory', (t) => {
+    const { repository, taskDir, run, snapshot } = createFixture(t)
+    const setWritable = (writable) => {
+      const directory = join(repository, '.git')
+      for (const path of ['', ...readdirSync(directory, { recursive: true })]) {
+        const { mode } = statSync(join(directory, path))
+        chmodSync(join(directory, path), writable ? mode | 0o200 : mode & ~0o222)
+      }
+    }
+    write(repository, { 'src/a.ts': 'staged\n' })
+    git(repository, 'add', '--all')
+    setWritable(false)
+    try {
+      assert.equal(run('start').status, FAIL)
+      assert.equal(run('baseline').status, PASS)
+      write(repository, { 'src/a.ts': 'edited\n', 'new.ts': 'n\n' })
+      write(taskDir, { 'plan.md': 'p\n' })
+      const tree = snapshot()
+      for (const result of [
+        run('snapshot', '--name', 'fix-1', '--artifact', 'plan.md'),
+        run('edits', '--since', 'start'),
+        run('paths', '--since', 'start', '--', 'src/a.ts'),
+        run('evidence', tree),
+        run('lines'),
+      ]) {
+        assert.equal(result.status, PASS, result.text)
+      }
+    } finally {
+      setWritable(true)
+    }
   })
 
   test('works from a linked worktree and from a subdirectory', (t) => {
@@ -138,7 +171,7 @@ describe('edits', () => {
   })
 
   test('counts an artifact edit outside the repository and preserves both contents', (t) => {
-    const { root, repository, taskDir, run, begin } = createFixture(t)
+    const { root, repository, taskDir, run, begin, stored } = createFixture(t)
     begin()
     write(repository, { 'src/a.ts': 'task\n' })
     write(taskDir, { 'plan.md': 'before\n' })
@@ -151,8 +184,8 @@ describe('edits', () => {
     assert.equal(result.status, PASS)
     const [, plan, created] = result.lines
     const [, before, after] = plan.split(' ')
-    assert.equal(git(repository, 'cat-file', 'blob', before), 'before')
-    assert.equal(git(repository, 'cat-file', 'blob', after), 'after')
+    assert.equal(stored('cat-file', 'blob', before), 'before')
+    assert.equal(stored('cat-file', 'blob', after), 'after')
     assert.match(created, /^artifact absent [0-9a-f]+ .*GLOSSARY é\.md$/)
   })
 })
@@ -217,15 +250,15 @@ describe('paths', () => {
 
 describe('evidence', () => {
   test('lists the files that differ from the reported snapshot', (t) => {
-    const { repository, snapshot } = createFixture(t, {
+    const { repository, run, snapshot } = createFixture(t, {
       files: { 'src/a.ts': 'a\n', 'src/b.ts': 'b\n' },
     })
     write(repository, { 'src/a.ts': 'reported\n' })
     const tree = snapshot()
-    assert.equal(runIn(repository, 'evidence', tree).status, PASS)
+    assert.equal(run('evidence', tree).status, PASS)
     write(repository, { 'src/a.ts': 'later\n', 'é.ts': 'n' })
     rmSync(join(repository, 'src/b.ts'))
-    const result = runIn(repository, 'evidence', tree)
+    const result = run('evidence', tree)
     assert.equal(result.status, FAIL)
     assert.deepEqual(result.lines.slice(2), ['M src/a.ts', 'D src/b.ts', 'A é.ts'])
   })
@@ -248,6 +281,7 @@ describe('mergeable', () => {
     assert.equal(run('mergeable').status, PASS)
     assert.equal(readFileSync(marker, 'utf8'), head)
     assert.deepEqual(readdirSync(taskDir).toSorted(), [
+      'checks-objects',
       'checks.json',
       'implementation.md',
       'mergeable.txt',

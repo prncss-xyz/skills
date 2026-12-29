@@ -23,7 +23,7 @@ The `implementation` skill assumes the target repository has:
 - **Node 22 or later**, for the script that checks the repository state. Standalone `review` needs it too.
 - **An `AGENTS.md` that names the artifacts directory**, where the project `GLOSSARY.md` lives.
 
-The script keeps its state in `checks.json` in the task directory. When a git repository holds that directory, the script lists that file in the repository's `info/exclude`, so that it is never committed. It does the same for `mergeable.txt` when that repository is the target one.
+The script keeps its state in `checks.json` and its snapshot objects in `checks-objects` in the task directory, and writes nothing to any git directory. When a git repository holds the task directory, the script lists `checks.json` in a `.gitignore` there, so that it is never committed. It does the same for `mergeable.txt` when that repository is the target one. Standalone `review` keeps its snapshot objects in the artifacts directory.
 
 Optional, used when present:
 

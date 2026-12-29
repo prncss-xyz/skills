@@ -20,7 +20,8 @@ const env = {
 }
 
 export const git = (cwd, ...args) => {
-  const result = spawnSync('git', args, { cwd, env, encoding: 'utf8' })
+  const extra = typeof args.at(-1) === 'object' ? args.pop() : {}
+  const result = spawnSync('git', args, { cwd, env: { ...env, ...extra }, encoding: 'utf8' })
   assert.equal(result.status, 0, result.stderr)
   return result.stdout.trim()
 }
@@ -63,7 +64,7 @@ export const createFixture = (t, { files = { 'src/a.ts': 'a\n' }, inside = false
     assert.equal(run('baseline').status, PASS)
   }
   const snapshot = () => {
-    const result = runIn(repository, 'snapshot')
+    const result = run('snapshot')
     assert.equal(result.status, PASS, result.text)
     return result.lines[0]
   }
@@ -73,8 +74,10 @@ export const createFixture = (t, { files = { 'src/a.ts': 'a\n' }, inside = false
     return git(repository, 'rev-parse', 'HEAD')
   }
   const readState = () => JSON.parse(readFileSync(join(taskDir, 'checks.json'), 'utf8'))
-  return { root, repository, taskDir, run, begin, snapshot, commit, readState }
+  const stored = (...args) =>
+    git(repository, ...args, { GIT_ALTERNATE_OBJECT_DIRECTORIES: join(taskDir, 'checks-objects') })
+  return { root, repository, taskDir, run, begin, snapshot, commit, readState, stored }
 }
 
-export const treeFiles = (repository, tree) =>
-  git(repository, 'ls-tree', '-r', '-z', '--name-only', tree).split('\0').filter(Boolean)
+export const treeFiles = (stored, tree) =>
+  stored('ls-tree', '-r', '-z', '--name-only', tree).split('\0').filter(Boolean)

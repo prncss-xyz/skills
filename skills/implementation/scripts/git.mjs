@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { devNull } from 'node:os'
 import { ensure } from './report.mjs'
 
-export const spawnGit = (args, { cwd, input, index, config = [] } = {}) => {
+export const spawnGit = (args, { cwd, input, index, env, config = [] } = {}) => {
   const result = spawnSync(
     'git',
     [
@@ -18,6 +18,7 @@ export const spawnGit = (args, { cwd, input, index, config = [] } = {}) => {
       maxBuffer: Infinity,
       env: {
         ...process.env,
+        ...env,
         GIT_OPTIONAL_LOCKS: '0',
         ...(index === undefined ? {} : { GIT_INDEX_FILE: index }),
       },

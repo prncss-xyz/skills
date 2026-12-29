@@ -1,20 +1,42 @@
 import {
   copyFileSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
   statSync,
   utimesSync,
+  writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { ensure, show } from './report.mjs'
 import { git, gitRecords, uncommittedPaths, parseEntry } from './git.mjs'
 
-const ensureNestedClean = (repository, index) => {
-  const nested = gitRecords(['ls-files', '--stage', '-z'], { cwd: repository, index })
+export const OBJECTS = 'checks-objects'
+
+/**
+ * Returns the git options under which new objects are written to the task dir, and those of the
+ * repository are only read, so that nothing is written to the repository's git directory.
+ */
+export const openStore = (repository, taskDir) => {
+  const shared = git(['rev-parse', '--path-format=absolute', '--git-path', 'objects'], {
+    cwd: repository,
+  })
+  const objects = join(taskDir, OBJECTS)
+  mkdirSync(objects, { recursive: true })
+  writeFileSync(join(objects, '.gitignore'), '*\n')
+  return {
+    cwd: repository,
+    env: { GIT_OBJECT_DIRECTORY: objects, GIT_ALTERNATE_OBJECT_DIRECTORIES: shared },
+  }
+}
+
+const ensureNestedClean = (store, index) => {
+  const repository = store.cwd
+  const nested = gitRecords(['ls-files', '--stage', '-z'], { ...store, index })
     .map(parseEntry)
     .filter((entry) => entry.nested)
     .map(({ path }) => path)
@@ -36,7 +58,8 @@ const ensureNestedClean = (repository, index) => {
  * index. The copy keeps an mtime no later than the original's: git compares it with file mtimes
  * to decide which entries it must re-read, so a later one would hide same-second edits.
  */
-export const takeSnapshot = (repository) => {
+export const takeSnapshot = (store) => {
+  const repository = store.cwd
   const scratch = mkdtempSync(join(tmpdir(), 'checks-'))
   try {
     const index = join(scratch, 'index')
@@ -49,18 +72,18 @@ export const takeSnapshot = (repository) => {
       utimesSync(index, seconds, seconds)
     }
     git(['add', '--all'], {
-      cwd: repository,
+      ...store,
       index,
       config: ['core.splitIndex=false', 'core.untrackedCache=false', 'core.safecrlf=false'],
     })
-    ensureNestedClean(repository, index)
-    return git(['write-tree'], { cwd: repository, index })
+    ensureNestedClean(store, index)
+    return git(['write-tree'], { ...store, index })
   } finally {
     rmSync(scratch, { recursive: true, force: true })
   }
 }
 
-export const diffTree = (repository, options, before, after) =>
+export const diffTree = (store, options, before, after) =>
   gitRecords(
     [
       'diff-tree',
@@ -73,11 +96,11 @@ export const diffTree = (repository, options, before, after) =>
       before,
       after,
     ],
-    { cwd: repository },
+    store,
   )
 
-export const changedFiles = (repository, before, after) => {
-  const records = diffTree(repository, ['--no-renames', '--name-status'], before, after)
+export const changedFiles = (store, before, after) => {
+  const records = diffTree(store, ['--no-renames', '--name-status'], before, after)
   return Array.from({ length: records.length / 2 }, (_, i) => ({
     status: records[2 * i],
     path: records[2 * i + 1],
@@ -86,10 +109,10 @@ export const changedFiles = (repository, before, after) => {
 
 export const listChanges = (changes) => changes.map(({ status, path }) => `${status} ${show(path)}`)
 
-export const storeArtifact = (repository, path) => {
+export const storeArtifact = (store, path) => {
   if (!existsSync(path)) return null
   return git(['hash-object', '-w', '--no-filters', '--stdin'], {
-    cwd: repository,
+    ...store,
     input: readFileSync(path),
   })
 }

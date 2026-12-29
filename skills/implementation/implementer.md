@@ -50,7 +50,7 @@ Return an evidence handoff in your response from the first run. It supplies the 
 - decisions requiring user approval
 - design choices the plan and task left open that you made yourself, each with the option taken and the alternatives
 
-Name the baseline you were given and the reported code state. For the latter, run `node <this file's directory>/scripts/checks.mjs snapshot` from inside the target repository after your last edit, and give the tree SHA it prints; the orchestrator compares later contents with it. If the script exits with a nonzero status, report a blocker rather than another fingerprint. Tie validation results to the state they checked.
+Name the baseline you were given and the reported code state. For the latter, run `node <this file's directory>/scripts/checks.mjs snapshot --task-dir <the task file's directory, else the plan's>` from inside the target repository after your last edit, and give the tree SHA it prints; the orchestrator compares later contents with it. If the script exits with a nonzero status, report a blocker rather than another fingerprint. Tie validation results to the state they checked.
 
 On resumed runs, update only affected claims and evidence, explicitly superseding stale items and referencing unchanged evidence. When later worker or hook edits affect the reported state, refresh affected source references and assessments and rerun validation as required by the validation gate. A handoff-only response must not edit project files. The orchestrator retains earlier evidence and owns workflow history, diff measurements, completion decisions, and the Small change verdict.
 

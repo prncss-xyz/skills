@@ -1,7 +1,7 @@
 import { basename, extname } from 'node:path'
 import { show, verdict } from './report.mjs'
 import { spawnGit, gitBytes, git, findRepository } from './git.mjs'
-import { takeSnapshot, diffTree } from './snapshot.mjs'
+import { openStore, takeSnapshot, diffTree } from './snapshot.mjs'
 import { readState } from './state.mjs'
 
 export const PRODUCTION_LIMIT = 1000
@@ -60,8 +60,7 @@ const parseNumstat = (records) => {
  * Counts a file that numstat gives no counts for: either binary, or text that git attributes
  * exclude from diffs, whose lines still count.
  */
-const recount = (repository, before, after, file) => {
-  const options = { cwd: repository }
+const recount = (options, before, after, file) => {
   const findBlob = (tree, path) => {
     const found = spawnGit(['rev-parse', '--verify', '--quiet', `${tree}:${path}`], options)
     return found.status === 0
@@ -91,19 +90,20 @@ const recount = (repository, before, after, file) => {
   return { ...file, added: total(2), deleted: total(1) }
 }
 
-const measure = (repository, before, after) =>
-  parseNumstat(diffTree(repository, ['--find-renames', '-l0', '--numstat'], before, after)).map(
+const measure = (store, before, after) =>
+  parseNumstat(diffTree(store, ['--find-renames', '-l0', '--numstat'], before, after)).map(
     (file) =>
       file.added === '-'
-        ? recount(repository, before, after, file)
+        ? recount(store, before, after, file)
         : { ...file, added: Number(file.added), deleted: Number(file.deleted) },
   )
 
 export const countLines = ({ taskDir }) => {
   const repository = findRepository()
   const state = readState(taskDir, repository)
-  const tree = takeSnapshot(repository)
-  const files = measure(repository, state.baseline, tree).map((file) => ({
+  const store = openStore(repository, taskDir)
+  const tree = takeSnapshot(store)
+  const files = measure(store, state.baseline, tree).map((file) => ({
     ...file,
     category: categorize(file.after, file.binary),
   }))
