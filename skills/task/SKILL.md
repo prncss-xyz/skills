@@ -3,22 +3,19 @@ name: task
 description: Create, block, cancel, or unblock artifact tasks shown in the neoplane task panel. Use when asked to create, file, or defer a task, todo, or follow-up, or to block, cancel, resume, or unblock one.
 ---
 
-Manage tasks in the artifacts tree. A task is a markdown file, and its state lives in files beside it; the neoplane task panel watches the tree and picks changes up on its own, so writing the files is the whole job. Steps create git branches and worktrees when a task runs, so leave git untouched.
+Manage tasks in the artifacts tree. A task is a directory containing `task.md`, and its state lives in the files inside; the neoplane task panel watches the tree and picks changes up on its own, so writing the files is the whole job. Steps create git branches and worktrees when a task runs, so leave git untouched.
 
 The artifacts root is `~/projects/notes/main/dev/artifacts`. Tasks for a project live under `<root>/<project>/`, where `<project>` is the directory name directly under `~/projects` (for `~/projects/nvim/main` it is `nvim`). Related tasks can be grouped in subdirectories (for example `<root>/utils-mono/stores/`).
 
-A directory task's branch comes from its path below the project: a hash of its parent directories plus a slug of its title without the number prefix. A directory task directly under `<root>/<project>/` has no parent directory, so it belongs to the default branch and steps that fork (`fork = "fork"` or `"required"` in `steps`, such as `implementation`) are unavailable on it. A task that will run such steps sits at least one group directory deep, for example `<root>/<project>/misc/<name>/`. Renaming the task, or moving or renaming a directory above it, changes its branch; changing only its number does not. A flat task has no branch of its own: it uses the branch of the directory task containing it, or the default branch when none does.
+A task's branch comes from its path below the project: a hash of its parent directories plus a slug of its title without the number prefix. A task directly under `<root>/<project>/` has no parent directory, so it belongs to the default branch and steps that fork (`fork = "fork"` or `"required"` in `steps`, such as `implementation`) are unavailable on it. A task that will run such steps sits at least one group directory deep, for example `<root>/<project>/misc/<name>/`. Renaming the task, or moving or renaming a directory above it, changes its branch; changing only its number does not.
 
-A task has one of two shapes:
-
-- **Directory task**: `<dir>/<name>/task.md`. Its companion files (step outputs such as `plan.md`, `implementation.md`, `merged.txt`, and block markers) sit inside `<name>/`. Steps run on directory tasks; steps that fork also need the task in a group directory.
-- **Flat task**: `<dir>/<name>.task.md`. A short todo or note. Its companion files sit beside it, prefixed with `<name>.`.
+Every task, short todos included, is filed as `<dir>/<name>/task.md`. Its companion files (step outputs such as `plan.md`, `implementation.md`, `merged.txt`, and block markers) sit beside `task.md` inside `<name>/`.
 
 The panel config, `~/projects/nvim/main/lua/plugins/neoplane/config.lua`, is the source of truth for statuses (`tasks.status`) and steps (`steps`).
 
 ## Create
 
-Unless told otherwise, put the task in a group directory under the project of the current working directory: an existing group that fits, otherwise `misc/`. Beside the plan or task it derives from also works, provided that is at least one group deep. Pick the directory shape when the task will gather step outputs or run steps, the flat shape otherwise. A name exists in one shape only per directory; both shapes with the same name show up as `ERROR:DUPLICATE`.
+Unless told otherwise, put the task in a group directory under the project of the current working directory: an existing group that fits, otherwise `misc/`. Beside the plan or task it derives from also works, provided that is at least one group deep.
 
 ### Name
 
@@ -55,9 +52,9 @@ printf '%s\n' "00 a" "0 00 x" "01 b" | LC_ALL=C sort
 
 Decide where the description goes:
 
-- **Deferred**: the task has `status: deferred`. Write the description in `task.md` (or `<name>.task.md`) whatever its readiness, because a `plan.md` makes the panel show the task as `approve`. End it with a line giving its readiness: `Readiness: ready to implement`, or `Readiness: needs planning` followed by what is still open. It is ready when its outcome and approach are settled; when unsure, it needs planning.
-- **Ready to implement**: the task is detailed enough to be implemented as is. Make it a directory task: write the description to `<name>/plan.md`, and always write `<name>/task.md` with an empty body, holding only the frontmatter (an empty file when no field applies).
-- **Needs clarification**: the task still needs clarification work with the user. Write the description in `task.md` (or `<name>.task.md`).
+- **Deferred**: the task has `status: deferred`. Write the description in `task.md` whatever its readiness, because a `plan.md` makes the panel show the task as `approve`. End it with a line giving its readiness: `Readiness: ready to implement`, or `Readiness: needs planning` followed by what is still open. It is ready when its outcome and approach are settled; when unsure, it needs planning.
+- **Ready to implement**: the task is detailed enough to be implemented as is. Write the description to `<name>/plan.md`, and always write `<name>/task.md` with an empty body, holding only the frontmatter (an empty file when no field applies).
+- **Needs clarification**: the task still needs clarification work with the user. Write the description in `task.md`.
 
 A `task.md` with a description looks like this:
 
@@ -66,7 +63,7 @@ A `task.md` with a description looks like this:
 status: deferred
 depth: 1
 dependencies:
-  - ./01 feat parser.task.md
+  - ~/projects/notes/main/dev/artifacts/nvim/parsing/01 feat parser/task.md
 ---
 
 # Outcome stated in one line
@@ -82,11 +79,11 @@ Readiness: needs planning, the error format is undecided
 - `depth`: how many deferrals lead to a task. Write it when creating a deferred task: the current task's `depth` plus one. The current task is the one you are working on; read `depth` from its task file's frontmatter, counting a missing or empty field, or no current task, as `0`. Leave it out of other new tasks, and keep an existing task's `depth` unchanged when its status changes.
 - `type`: the commit type of a `todo` task, one of the prefixes under Name; a missing or unrecognised value means `feat`. Write it when a `todo` task will commit as something other than `feat`; otherwise leave it out. It is read only for `todo` titles and only from `task.md`, and leaves the branch name unchanged.
 - `isolate`: `isolate: true` keeps auto mode from ever starting the task's implementation, so the user starts it by hand when nothing else is loading the machine. Write it when the work depends on undisturbed timing, such as profiling, benchmarking, or fixing flaky tests, or is itself CPU-intensive enough to disturb other work, such as fuzzing or mutation testing; otherwise leave it out. It is not a block: the task keeps its own status. It goes in `task.md`, even when the description is in `plan.md`.
-- `dependencies`: tasks that must reach `done` first. While one is not done, a task whose status is before `blocked` is shown as `blocked`. Each entry is the path of the dependency's task file, written as `./…` (relative to the task's own directory: the `<name>/` folder for a directory task, the containing folder for a flat task; `..` is not allowed), `~/…`, an absolute path, or a path relative to `~/projects/notes/main` (for example `dev/artifacts/nvim/feat x/task.md`). To depend on a sibling directory task, use the `~/` form. Cycles show up as `ERROR:CIRCULAR DEPENENCIES`.
+- `dependencies`: tasks that must reach `done` first. While one is not done, a task whose status is before `blocked` is shown as `blocked`. Each entry is the path of the dependency's task file, written as `./…` (relative to the task's own `<name>/` directory; `..` is not allowed, so it reaches only subtasks), `~/…`, an absolute path, or a path relative to `~/projects/notes/main` (for example `dev/artifacts/nvim/feat x/task.md`). To depend on a sibling task, use the `~/` form. Cycles show up as `ERROR:CIRCULAR DEPENENCIES`.
 
 ## Block
 
-A task can carry several block reasons at once. Each active reason is a marker file, `<reason>.blocked.md` (flat task: `<name>.<reason>.blocked.md`). While any reason is active, automatic steps skip the task and the panel shows it as `blocked`. Task files and step outputs stay as they are.
+A task can carry several block reasons at once. Each active reason is a marker file, `<reason>.blocked.md`. While any reason is active, automatic steps skip the task and the panel shows it as `blocked`. Task files and step outputs stay as they are.
 
 `<reason>` is a lowercase slug: spaces and punctuation become single dashes (`waiting on api` → `waiting-on-api`). Before blocking, delete `<reason>.unblocked.md` if it exists, so the reason becomes active again. Write the marker with the current UTC time in both timestamps (`date -u +%Y-%m-%dT%H:%M:%SZ`):
 
@@ -105,7 +102,7 @@ The first body line names the reason; the rest explains it.
 
 ## Unblock
 
-Unblock a reason by writing `<reason>.unblocked.md` (flat task: `<name>.<reason>.unblocked.md`) beside its `.blocked.md`, which stays as history:
+Unblock a reason by writing `<reason>.unblocked.md` beside its `.blocked.md`, which stays as history:
 
 ```markdown
 ---
@@ -119,7 +116,7 @@ The task returns to its own status once no reason remains active and its `depend
 
 ## Cancel
 
-Cancelling is final: the task is dropped for good, never resumed. Write `cancellation.md` (flat task: `<name>.cancellation.md`) with a brief, specific Markdown explanation of why the task is dropped. The task keeps its other files as a record. The panel shows it as `cancelled`. For a directory task with its own worktree, the automatic `remove-worktree` step can remove that worktree without asking if it has no unsaved edits, no uncommitted changes (including non-ignored untracked files), and no commits absent from the local default branch. Ignored files may be deleted with the worktree.
+Cancelling is final: the task is dropped for good, never resumed. Write `cancellation.md` with a brief, specific Markdown explanation of why the task is dropped. The task keeps its other files as a record. The panel shows it as `cancelled`. For a task with its own worktree, the automatic `remove-worktree` step can remove that worktree without asking if it has no unsaved edits, no uncommitted changes (including non-ignored untracked files), and no commits absent from the local default branch. Ignored files may be deleted with the worktree.
 
 ## Report
 

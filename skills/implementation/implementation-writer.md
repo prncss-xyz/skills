@@ -40,8 +40,9 @@ Use this template for writing the implementation report:
 
 <evidence of scope, shared-contract effects, and consumer coordination>
 
-**Size:** <additions> + <deletions> = <total> production lines; limit 1,000; <pass, fail, or unknown, with measurement evidence>
+**Size:** <total> production lines; limit 1,000; <pass, fail, or unknown, with measurement evidence>
 
+- Production: +<additions> -<deletions>
 - Tests: +<additions> -<deletions>
 - Docs: +<additions> -<deletions>
 - Resources: +<additions> -<deletions>
