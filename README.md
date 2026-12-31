@@ -25,6 +25,20 @@ pnpm build
 
 Point your harness at this checkout's `skills/` directory (a symlink is fine). The skills call `skills/skill-cli` by absolute path from the target repository. The launcher resolves the shared build in `packages/skill-cli/dist/` without changing the caller's working directory or installing anything. Copying individual skills out of the checkout is not supported.
 
+## Plannotator setup for `plannify`
+
+`plannify` sends each finished plan to the [Plannotator](https://github.com/backnotprop/plannotator) Inbox, where you approve it or send feedback. It supports Claude Code and pi, and needs:
+
+- **The Inbox turned on and running**: run `plannotator inbox --open`. An agent whose sandbox makes Plannotator's data folder read-only cannot start a stopped Inbox.
+- **The Inbox published on your tailnet**, to review plans from another device: turn it on in the Inbox's Settings, or set `"inboxTailscale": true` in Plannotator's `config.json`. `plannotator data-dir` prints the folder that holds this file.
+- **For pi, the Plannotator extension with its Inbox tool enabled**: run `pi install npm:@plannotator/pi-extension`, then turn the tool on in the Inbox's Settings or set `"inboxTool": { "pi": true }` in the same file. Claude Code has the tool by default through the Plannotator plugin.
+
+The tool appears only in sessions started after these changes. Without it, or when the Inbox cannot be reached, `plannify` still saves the plan, leaves it unapproved and says so.
+
+Your reply reaches the planning session while it is running. If the session has ended, resume it to have the reply handled.
+
+`plannify` keeps a copy of the plan under review in `<task-dir>/skills-state/`, which the ignore rule [below](#repository-preconditions-for-implementation) covers.
+
 ## Repository preconditions for `implementation`
 
 The `implementation` skill assumes the target repository has:

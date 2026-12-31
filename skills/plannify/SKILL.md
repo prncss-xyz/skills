@@ -41,9 +41,7 @@ Updating documentation the change makes stale or incomplete (`AGENTS.md`, README
 
 When the frontier is empty, ask: what design decision would the implementer otherwise have to make alone? Each answer is a missing branch — add it to the tree and keep going.
 
-When no design decisions remain, use the dedicated user-input tool to ask, “Is there anything else you’d like to add before I draft the plan?” Wait for the answer. If the user adds anything, verify new premises and reopen affected branches before drafting.
-
-Draft the plan: the desired outcome, scope (in and out), acceptance criteria, the resolved decisions and their rationale, and key risks. Keep it reviewable by a human: no slices, steps, or code — breaking the plan down is the job of the `decompose` skill.
+When no design decisions remain, draft the plan: the desired outcome, scope (in and out), acceptance criteria, the resolved decisions and their rationale, and key risks. Keep it reviewable by a human: no slices, steps, or code — breaking the plan down is the job of the `decompose` skill.
 
 Before saving, dispatch a reviewer subagent with the user's task, the draft, and relevant evidence. Ask it to check factual accuracy against the codebase and libraries (including the task's premises), scope (nothing missing, nothing unrelated added), internal consistency, simplicity, and failure modes (each one that applies, from the matching stack files' `## Failure modes` sections, is covered by an acceptance criterion or an accepted limit), and to separate verified errors from uncertainty and preferences, citing the affected section and evidence. Fix valid findings; if one needs a new decision, return to the interview for it.
 
@@ -53,6 +51,64 @@ Every plan belongs to a task under a project scope directory, and is saved as `p
 - When no task is provided, use the project of the current working directory and create a task in a suitable existing scope, or `misc/` if none fits. Follow the task skill's ready-to-implement contents rule, including creating `task.md`.
 - Treat a supplied plan path as a task artifact: identify its owning task, or create one under a project scope directory following the `task` skill. Save the plan as that task's `plan.md`, never at the project artifacts root, directly in a scope directory, or beside an arbitrary input file.
 
-Keep the project glossary at `<artifacts>/<project>/GLOSSARY.md`. End by reporting the plan's path. Suggest running `decompose` on it only when the work is too large or too ordered to implement in one pass, for example when it has several outcomes that must land in sequence or needs temporary scaffolding.
+Whenever you revise a plan that has `approved: true`, now or after a verdict, first remove that field in an edit of its own, so a half-revised plan can never be implemented.
+
+Keep the project glossary at `<artifacts>/<project>/GLOSSARY.md`.
+
+## Send the plan for approval
+
+The user has asked to approve every plan in the Plannotator Inbox; this is the request that the tool's `approval` field requires. Use the `plannotator_inbox` tool, whose name may carry a prefix and which may need loading through tool search.
+
+A plan is **decompose-first** when the work is too large or too ordered to implement in one pass, for example when it has several outcomes that must land in sequence or needs temporary scaffolding.
+
+Copy `plan.md` to `skills-state/sent-plan.md` in the task directory, replacing any earlier copy: it shows later what the user approved. Then send one message with `send_message`: a short summary as the body, and the absolute path of `plan.md` in both `attachments` and `approval`. For a decompose-first plan, say so in the body, and say that approving it starts the decomposition. Report the plan's path and the thread's link, and end your turn.
+
+If the tool is missing or the send fails, report that approval was not requested and why, give the plan's path, and leave the plan unapproved. For a decompose-first plan, suggest running `decompose` on it.
+
+## Handle the reply
+
+The user's reply arrives in the session. When you resume a session that ended before it, call `read_thread` on the thread and handle every reply that has no outcome message yet. A question of yours that is still open keeps the reply that raised it pending: wait for the answer instead of asking again. Send every message below to that thread with `reply_to`.
+
+Handling a reply always ends with one **outcome message**, even when nothing changed. Its body starts with `Outcome:` and states the result, and its `reply_to` is the id of the reply it settles. An answer to a question of yours belongs to the reply that raised the question, so the outcome message has that reply's id. A question or any other interim message never starts with `Outcome:`.
+
+Read the reply's full record (`read_thread` with `format: "full"`). A verdict is its `attachment_verdict`: `verdict` is `approved` or `changes_requested`, `attachment_id` names the request it answers, and `sha256` is the hash of the file the user read. Everything in the body beyond the sentence stating the verdict is a comment, even when `comments` is `0`: a note sent with the verdict is not counted there.
+
+### 1. Check that the verdict counts
+
+Go through these before any edit, and stop at the first that applies:
+
+- **Answer to a question you asked**, about a design decision (step 2) or an interrupted decomposition: go through this list again for the reply that raised it, then carry out the answer where you paused.
+- **Already handled**: an outcome message of yours replies to it. Change nothing and send nothing.
+- **Cancelled or started**: `cancellation.md` exists beside the plan, or the plan's `step` field is `implementation` or starts with `implementation:`. Change nothing and say so.
+- **No verdict**: the plan stays unapproved, however positive the reply. Answer it, and if it reads like an approval, ask the user to press Approve. If it asks for changes, handle it as changes requested.
+- **Verdict on an earlier version**, when `attachment_id` is not from your latest approval request: say that the latest version still waits for a verdict, and handle any comments as a reply without a verdict.
+- **Approval of a different text**: the text of `plan.md` is no longer what the user approved. It still is when `sha256` matches `plan.md`, or when it matches `skills-state/sent-plan.md` and the two files differ only in frontmatter or in edits you made for this verdict's comments. In any other case, handle the approval as changes requested, and say why you are asking again.
+
+When an approval counts and `sha256` matches `plan.md` but not `skills-state/sent-plan.md`, copy `plan.md` over `skills-state/sent-plan.md` before any edit, so that a later check still finds the approved text.
+
+### 2. Apply the comments
+
+Apply each comment to the plan and answer each question, checking new premises as in the interview. If a comment raises a new design decision, ask it as a `:::question` block in the thread and end your turn; the verdict stays pending until the user answers. This step is done when every comment is handled and every decision is answered.
+
+### 3. Carry out the verdict
+
+A task is **ready** when its `task.md` has `status: ready` and no active block or unfinished dependency holds it.
+
+Whatever the verdict, the outcome message says what changed in the plan and answers the questions. An approval that counts is final: never ask for another one.
+
+- **Changes requested**: the outcome message is a new approval request for the new version, made the same way as the first.
+- **Approved, not decompose-first**: add `approved: true` to the frontmatter of `plan.md`, keeping its other fields. If the task is not ready, the outcome message says that implementation starts only once it is.
+- **Approved, decompose-first**: decompose the plan as below.
+
+### Decompose an approved plan
+
+The parent plan never gets `approved: true`, which would let the task panel implement it whole.
+
+1. Read [decompose](../decompose/SKILL.md) and follow it on `plan.md` in this session. If numbered tasks already exist, an earlier decomposition was interrupted, and this replaces its instruction to stop: list those slices in the thread, marking any that is already approved, ask in a `:::question` block whether to create the missing slices, replace the existing ones, or stop, and create and approve nothing until the user answers. Once they have answered for this approval, carry out the answer without asking again:
+   - **Create the missing slices**: keep the existing ones, create only those that are missing or incomplete, then go to item 2.
+   - **Replace the existing slices**, only when the user says so: remove them, decompose the plan afresh, then go to item 2. If the plan of any slice has a `step` field, its work has started: remove nothing, and say so in the outcome message.
+   - **Stop**: approve nothing more, and say so in the outcome message, with the slices that exist and which of them are approved.
+2. Once every slice exists, approve each one without open questions, optional ones included: add `approved: true` to its `plan.md`, and `status: ready` to its `task.md` if the parent task is ready. Otherwise leave `status` out. The user's approval of the plan covers this status, as an exception to the `task` skill's rule. Slices with open questions get neither field.
+3. In the outcome message, list the slices, showing which are approved and which have open questions. If the parent task is not ready, say that the approved slices wait for `status: ready`.
 
 $@
