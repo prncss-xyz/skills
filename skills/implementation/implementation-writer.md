@@ -49,7 +49,7 @@ Use this template for writing the implementation report:
 
 <binary files by name with their category; omit if none>
 
-**Review cycles:** <full review-round count>; limit 2; <pass, fail, or unknown, with evidence; exclude style passes and validation retries>
+**Review cycles:** <full review-round count>; limit 4; <pass, fail, or unknown, with evidence; exclude style passes and validation retries>
 
 **Implementation success:** <yes, no, or unknown, with validation, completion, exit, and report-write evidence>
 
@@ -117,7 +117,7 @@ Assess small-change qualification in every report, including unsuccessful and no
 - The door is two-way.
 - Effects remain within one bounded behavior or component, with no shared-contract changes or required consumer coordination. Justify this judgment with evidence; a low line count alone cannot establish bounded impact.
 - The production lines of the final task diff total at most 1,000 additions plus deletions, as counted by the supplied `lines` output. The other categories are reported but never disqualify a change, nor does the number of files.
-- At most two full review rounds occurred under the workflow's existing count. The separate style pass and validation retries add no rounds. The round count is the sole review-related criterion; previously raised findings do not independently disqualify a change.
+- At most four full review rounds occurred under the workflow's existing count. The separate style pass and validation retries add no rounds. The round count is the sole review-related criterion; previously raised findings do not independently disqualify a change.
 - The diff adds no dependency to any package manifest. Upgrading or removing existing dependencies, and the lockfile changes that follow, do not disqualify a change.
 - The diff does not change what validation enforces or how strictly: CI pipeline definitions; lint, format, type-check, test runner, or coverage configuration, including rule settings, thresholds, and ignore lists; and inline suppressions such as `eslint-disable` or `@ts-ignore`. Adding or changing tests does not disqualify a change, nor does `@ts-expect-error` used in a test to assert that a type rejects some arguments. When using mutation testing, comments that disable mutants do not disqualify a change.
 

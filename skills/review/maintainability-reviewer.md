@@ -13,6 +13,7 @@ Apply these sources in order; higher-priority guidance overrides lower-priority 
    - [stacks/react.md](./stacks/react.md): React components or hooks
    - [stacks/front-end-design.md](./stacks/front-end-design.md): user-facing UI or styling
    - [stacks/neovim.md](./stacks/neovim.md): Neovim plugins or configuration, and their tests
+   - [stacks/pi.md](./stacks/pi.md): Pi extensions and RPC clients
 4. **Local practices** and **structural heuristics** below.
 
 ## Local practices

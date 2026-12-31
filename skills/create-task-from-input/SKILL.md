@@ -36,9 +36,9 @@ The planning verdict decides where the description goes, whatever the status:
 | --- | --- | --- |
 | Needs planning | any | `task.md` |
 | Ready | listed before `approve` in the config | `task.md`, because a `plan.md` would make the panel show `approve` instead of the given status |
-| Ready | `approve` or later | `plan.md`, beside a `task.md` holding only frontmatter |
+| Ready | `approve` or later | `plan.md` with `approved: true` in YAML frontmatter, beside a `task.md` holding only frontmatter |
 
-Use the prompt verbatim as the entire body of the chosen file, regardless of readiness or status. Put any added task metadata in `task.md` frontmatter only. Keep readiness notes and open decisions in the report, not in either file's body. This overrides the task skill's readiness-line instructions.
+Use the prompt verbatim as the entire body of the chosen file, regardless of readiness or status. Put all other metadata in `task.md` frontmatter. Keep readiness notes and open decisions in the report, not in either file's body. This overrides the task skill's readiness-line instructions.
 
 ## Report
 

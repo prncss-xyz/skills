@@ -27,6 +27,7 @@ Make sure these branches exist where relevant — they are the decisions most of
 - **Evidence**: how tests will reach and demonstrate the intended behavior, not merely exercise nearby code.
 - **Delivery**: which requirements are gates versus optional follow-ups, the first end-to-end outcome worth verifying, the order outcomes must land in, and what temporary scaffolding (stubs, flags, dual paths) is acceptable between them.
 - **Prefactoring**: whether restructuring existing code first would make the change easier — raise it only when scouted evidence supports it.
+- **Requirements simplification**: once the relevant premises are verified, actively look for small changes to the task requirements that preserve the user's underlying goal and make implementation significantly simpler. Ask the codebase scout to flag candidates and explain what complexity each would remove. In the next applicable round, use `ask_user_question` to explain the trade-off and offer the simpler requirement alongside keeping the original. Update the task through the decision workflow above only if the user accepts the change. Skip this branch if no candidate meets that bar.
 - **Failure modes**: how the proposed design breaks. Open this branch once the decisions that shape the design are settled, and again if a later answer changes them. Dispatch a subagent with the settled design and the files in [review/stacks/](../review/stacks/) that match the work and have a `## Failure modes` section. From those files, use only the failure modes, not the coding and test rules. Ask it to trace, citing `path:line`:
   - every entry path that reaches the changed behavior, and the states its target can be in, including repeated and overlapping requests;
   - what can change or re-enter across each callback or asynchronous step, and what releases pending state on failure or cancellation;
@@ -40,7 +41,9 @@ Updating documentation the change makes stale or incomplete (`AGENTS.md`, README
 
 When the frontier is empty, ask: what design decision would the implementer otherwise have to make alone? Each answer is a missing branch — add it to the tree and keep going.
 
-When nothing remains, draft the plan: the desired outcome, scope (in and out), acceptance criteria, the resolved decisions and their rationale, and key risks. Keep it reviewable by a human: no slices, steps, or code — breaking the plan down is the job of the `decompose` skill.
+When no design decisions remain, use the dedicated user-input tool to ask, “Is there anything else you’d like to add before I draft the plan?” Wait for the answer. If the user adds anything, verify new premises and reopen affected branches before drafting.
+
+Draft the plan: the desired outcome, scope (in and out), acceptance criteria, the resolved decisions and their rationale, and key risks. Keep it reviewable by a human: no slices, steps, or code — breaking the plan down is the job of the `decompose` skill.
 
 Before saving, dispatch a reviewer subagent with the user's task, the draft, and relevant evidence. Ask it to check factual accuracy against the codebase and libraries (including the task's premises), scope (nothing missing, nothing unrelated added), internal consistency, simplicity, and failure modes (each one that applies, from the matching stack files' `## Failure modes` sections, is covered by an acceptance criterion or an accepted limit), and to separate verified errors from uncertainty and preferences, citing the affected section and evidence. Fix valid findings; if one needs a new decision, return to the interview for it.
 
