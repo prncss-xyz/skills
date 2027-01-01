@@ -6,13 +6,15 @@ export type GitOptions = {
   cwd?: string
   input?: string | Buffer
   index?: string
+  /** The tree git reads tracked attributes from, in place of the live files. */
+  attributes?: string
   env?: NodeJS.ProcessEnv
   config?: string[]
 }
 
 export const spawnGit = (
   args: string[],
-  { cwd, input, index, env, config = [] }: GitOptions = {},
+  { cwd, input, index, attributes, env, config = [] }: GitOptions = {},
 ) => {
   const result = spawnSync(
     'git',
@@ -21,6 +23,7 @@ export const spawnGit = (
         '-c',
         setting,
       ]),
+      ...(attributes === undefined ? [] : [`--attr-source=${attributes}`]),
       ...args,
     ],
     {

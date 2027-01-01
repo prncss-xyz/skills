@@ -46,11 +46,15 @@ Your reply reaches the session that asked while it is running. If the session ha
 The `implementation` skill assumes the target repository has:
 
 - **A clean working tree and at least one commit** when the skill starts. The implementer stages every task change, so the index must hold nothing else, and diffs are taken against `HEAD`.
-- **Git 2.36 or later**, for `git hook run`.
+- **Git 2.41 or later**, for `--attr-source`, which reads attributes from a given tree. Standalone `review` needs it too.
 - **Node 26 or later**, for the script that checks the repository state. Standalone `review` needs it too.
 - **An `AGENTS.md` that names the artifacts directory**, where the project `GLOSSARY.md` lives.
 
-The script keeps persistent internal files, including `checks.json`, its atomic-write scratch file, the review requests for the Inbox, and Git objects holding snapshots and the report of the commit under review, under `<task-dir>/skills-state/`. These objects live in the `objects/` subdirectory. Standalone `review` uses `<artifacts-dir>/skills-state/objects/`. The scripts never write to a Git directory or create or modify a `.gitignore`.
+The script keeps persistent internal files, including `checks.json`, its atomic-write scratch file, the review requests for the Inbox, the scope of each review by subagents, and Git objects holding snapshots and the report of the commit under review, under `<task-dir>/skills-state/`. The objects live in the `objects/` subdirectory, and each scope in `scopes/<name>.json`. `start` clears them all.
+
+Standalone `review` keeps the same two subdirectories under `<artifacts-dir>/skills-state/` and needs no `start`. Nothing removes them there: delete `skills-state/` when no review is running to free the space. Each review reports the name of its scope, which you can give to ask for another round.
+
+The scripts never write to a Git directory or create or modify a `.gitignore`.
 
 If the task or artifacts directory is in a Git repository, add this to that repository's `.gitignore` before running the scripts:
 

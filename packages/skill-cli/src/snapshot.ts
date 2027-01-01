@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { ensure, show } from './report.ts'
-import { spawnGit, git, gitRecords, uncommittedPaths, parseEntry } from './git.ts'
+import { spawnGit, git, gitRecords, uncommittedPaths, parseEntry, type GitOptions } from './git.ts'
 
 export const STATE_DIR = 'skills-state'
 export const storePath = (taskDir: string) => join(taskDir, STATE_DIR)
@@ -29,6 +29,10 @@ export const requireIgnored = (taskDir: string, name: string) => {
   )
 }
 
+/** Quotes a path for GIT_ALTERNATE_OBJECT_DIRECTORIES, which splits unquoted ones at each colon. */
+export const quoteAlternate = (path: string) =>
+  path.includes(':') ? `"${path.replace(/["\\]/g, '\\$&')}"` : path
+
 /**
  * Returns the git options under which new objects are written to the task dir, and those of the
  * repository are only read, so that nothing is written to the repository's git directory.
@@ -42,11 +46,11 @@ export const openStore = (repository: string, taskDir: string) => {
   mkdirSync(objects, { recursive: true })
   return {
     cwd: repository,
-    env: { GIT_OBJECT_DIRECTORY: objects, GIT_ALTERNATE_OBJECT_DIRECTORIES: shared },
+    env: { GIT_OBJECT_DIRECTORY: objects, GIT_ALTERNATE_OBJECT_DIRECTORIES: quoteAlternate(shared) },
   }
 }
 
-type Store = ReturnType<typeof openStore>
+export type Store = ReturnType<typeof openStore>
 
 const ensureNestedClean = (store: Store, index: string) => {
   const repository = store.cwd
@@ -97,24 +101,36 @@ export const takeSnapshot = (store: Store) => {
   }
 }
 
-export const diffTree = (store: Store, options: string[], before: string, after: string) =>
-  gitRecords(
-    [
-      'diff-tree',
-      '-r',
-      '-z',
-      '--no-ext-diff',
-      '--no-textconv',
-      '--ignore-submodules=none',
-      ...options,
-      before,
-      after,
-    ],
-    store,
-  )
+/** With `diffCommand`, keeps the user's diff settings out of every count and every printed diff. */
+export const DIFF_CONFIG = [
+  'core.quotePath=false',
+  'core.bigFileThreshold=512m',
+  'diff.suppressBlankEmpty=false',
+  'diff.indentHeuristic=true',
+]
+
+export const PATHS_FORMAT = ['--no-renames', '--name-status']
+export const LINES_FORMAT = ['-l0', '--numstat']
+export const PATCH_FORMAT = ['-l0', '--patch', '--full-index']
+
+export const diffCommand = (options: string[], before: string, after: string) => [
+  'diff-tree',
+  '-r',
+  '--no-color',
+  '--no-ext-diff',
+  '--no-textconv',
+  '--ignore-submodules=none',
+  '--diff-algorithm=myers',
+  ...options,
+  before,
+  after,
+]
+
+export const diffTree = (options: GitOptions, format: string[], before: string, after: string) =>
+  gitRecords(diffCommand(['-z', ...format], before, after), { ...options, config: DIFF_CONFIG })
 
 export const changedFiles = (store: Store, before: string, after: string) => {
-  const records = diffTree(store, ['--no-renames', '--name-status'], before, after)
+  const records = diffTree(store, PATHS_FORMAT, before, after)
   return Array.from({ length: records.length / 2 }, (_, i) => ({
     status: records[2 * i],
     path: records[2 * i + 1],
@@ -122,6 +138,11 @@ export const changedFiles = (store: Store, before: string, after: string) => {
 }
 
 export const listChanges = (changes: ReturnType<typeof changedFiles>) => changes.map(({ status, path }) => `${status} ${show(path)}`)
+
+export const resolveTree = (store: Store, tree: string) => {
+  ensure(/^[0-9a-f]{40,64}$/.test(tree), `not a full tree SHA: ${tree}`)
+  return git(['rev-parse', '--verify', `${tree}^{tree}`], store)
+}
 
 export const storeArtifact = (store: Store, path: string) => {
   if (!existsSync(path)) return null

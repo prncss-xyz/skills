@@ -6,13 +6,13 @@ import { dirname, join } from 'node:path'
 
 import type { TestContext } from 'vite-plus/test'
 
-const SCRIPT = join(import.meta.dirname, '../../..', 'skills', 'skill-cli')
+export const SCRIPT = join(import.meta.dirname, '../../..', 'skills', 'skill-cli')
 export type Files = Record<string, string | Buffer>
 export const PASS = 0
 export const FAIL = 20
 export const BLOCKED = 2
 
-const env = {
+export const env = {
   ...process.env,
   GIT_CONFIG_GLOBAL: devNull,
   GIT_CONFIG_NOSYSTEM: '1',
@@ -59,9 +59,9 @@ export const runIn = (cwd: string, ...args: string[]) => {
 export const createFixture = (t: TestContext, { files = { 'src/a.ts': 'a\n' }, inside = false }: { files?: Files; inside?: boolean } = {}) => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'checks test é-')))
   t.onTestFinished(() => rmSync(root, { recursive: true, force: true }))
-  const repository = join(root, 'dépôt 日本')
+  const repository = join(root, 'dépôt "日本" d\'été: 1')
   createRepository(repository, files)
-  const taskDir = join(inside ? repository : root, 'tâche [1] *')
+  const taskDir = join(inside ? repository : root, 'tâche [1] * "l\'été": 2')
   mkdirSync(taskDir)
   const run = (command: string, ...args: string[]) => runIn(repository, command, '--task-dir', taskDir, ...args)
   const begin = () => {
@@ -80,7 +80,7 @@ export const createFixture = (t: TestContext, { files = { 'src/a.ts': 'a\n' }, i
   }
   const readState = () => JSON.parse(readFileSync(join(taskDir, 'skills-state', 'checks.json'), 'utf8'))
   const stored = (...args: string[]) =>
-    git(repository, ...args, { GIT_ALTERNATE_OBJECT_DIRECTORIES: join(taskDir, 'skills-state', 'objects') })
+    git(repository, ...args, { GIT_ALTERNATE_OBJECT_DIRECTORIES: JSON.stringify(join(taskDir, 'skills-state', 'objects')) })
   return { root, repository, taskDir, run, begin, snapshot, commit, readState, stored }
 }
 

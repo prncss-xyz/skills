@@ -11,10 +11,12 @@ import {
   takeSnapshot,
   changedFiles,
   listChanges,
+  resolveTree,
   storeArtifact,
 } from './snapshot.ts'
 import {
   MARKER,
+  ensureName,
   closedProblems,
   writeMarker,
   writeState,
@@ -25,6 +27,7 @@ import {
 } from './state.ts'
 import { PRODUCTION_LIMIT, countLines } from './lines.ts'
 import { commitProblems, readHead } from './commit.ts'
+import { DELTA_LIMIT, finishRound, pinScope, refreshScope } from './scope.ts'
 import { SMALL, reportProblems } from './implementation-report.ts'
 import {
   approvalProblems,
@@ -65,12 +68,28 @@ The first output line repeats it as PASS, FAIL or BLOCKED.
   evidence  --task-dir <dir> <tree>
             Fail when the current contents differ from the tree, listing the files.
   lines     --task-dir <dir>
-            Count the lines changed since the task baseline by category. Fail when
-            production lines exceed ${PRODUCTION_LIMIT}.
+            Count the lines changed since the task baseline by category. Text that the baseline's
+            attributes exclude from diffs is generated, with 0 lines. Fail when production lines
+            exceed ${PRODUCTION_LIMIT}.
   mergeable --task-dir <dir> [--approved <commit>]
             Write ${MARKER} when its conditions hold, else say why. The report must rate the
             change small, or the user must have approved that exact commit. A change sent for
             review needs --approved.
+
+Scope of a review by subagents. A scope lives under an unused name, and needs no start:
+
+  scope-pin       --task-dir <dir> --name <name> [--fixed-point <ref>]
+            Select and pin what the review covers: the commits since the fixed point; without one,
+            uncommitted work if there is any, else the commits since main. Print the counts and
+            commands that read the pinned contents. Fail when it is empty or the name is used.
+  scope-refresh   --task-dir <dir> --name <name> [--evidence <tree>]
+            Pin the current contents of the same scope, say whether a delta review is enough (at
+            most ${DELTA_LIMIT} lines, generated ones aside, in paths the last finished round covered), and
+            print the commands again. Fail, pinning nothing, when HEAD moved, when no uncommitted
+            work remains, or when the contents differ from the tree that --evidence names.
+  scope-finish    --task-dir <dir> --name <name>
+            Record that every reviewer of the round reported on the pinned contents. Fail when
+            HEAD moved, or, once recorded, when uncommitted work changed since, listing the files.
 
 Review of a change in the Inbox:
 
@@ -151,7 +170,7 @@ const snapshot = ({ taskDir, name, artifact = [] }: TaskArgs & { name?: string; 
     ensure(artifact.length === 0, '--artifact needs --name')
     return verdict([], [takeSnapshot(store)])
   }
-  ensure(/^[a-z0-9][a-z0-9-]*$/.test(name), '--name must be lowercase words joined by -')
+  ensureName(name)
   const { state, problems } = openTask(taskDir)
   if (state.review !== undefined && problems.length > 0) return verdict(problems)
   if (Object.hasOwn(state.snapshots, name)) {
@@ -255,12 +274,9 @@ const paths = ({ taskDir, since, positionals }: PathArgs) => {
 }
 
 const evidence = ({ taskDir, positionals }: TaskArgs & { positionals: string[] }) => {
-  ensure(
-    positionals.length === 1 && /^[0-9a-f]{40,64}$/.test(positionals[0]),
-    'evidence takes one full tree SHA',
-  )
+  ensure(positionals.length === 1, 'evidence takes one full tree SHA')
   const store = openStore(findRepository(), taskDir)
-  const reported = git(['rev-parse', '--verify', `${positionals[0]}^{tree}`], store)
+  const reported = resolveTree(store, positionals[0])
   const tree = takeSnapshot(store)
   const changes = changedFiles(store, reported, tree)
   return verdict(
@@ -295,6 +311,7 @@ const mergeable = ({ taskDir, approved }: TaskArgs & { approved?: string }) => {
 }
 
 const taskDirOption = { 'task-dir': { type: 'string' } } as const
+const nameOption = { name: { type: 'string' } } as const
 const sinceOption = { since: { type: 'string' } } as const
 
 const COMMANDS = {
@@ -307,7 +324,7 @@ const COMMANDS = {
     run: snapshot,
     options: {
       ...taskDirOption,
-      name: { type: 'string' },
+      ...nameOption,
       artifact: { type: 'string', multiple: true },
     },
   },
@@ -326,6 +343,15 @@ const COMMANDS = {
     allowPositionals: true,
   },
   lines: { run: countLines, options: taskDirOption },
+  'scope-pin': {
+    run: pinScope,
+    options: { ...taskDirOption, ...nameOption, 'fixed-point': { type: 'string' } },
+  },
+  'scope-refresh': {
+    run: refreshScope,
+    options: { ...taskDirOption, ...nameOption, evidence: { type: 'string' } },
+  },
+  'scope-finish': { run: finishRound, options: { ...taskDirOption, ...nameOption } },
   mergeable: { run: mergeable, options: { ...taskDirOption, approved: { type: 'string' } } },
   'review-request': {
     run: requestReview,
@@ -383,6 +409,8 @@ const runCommand = (command: string, args: string[]) => {
       : undefined,
     name: text('name'),
     since: text('since'),
+    fixedPoint: text('fixed-point'),
+    evidence: text('evidence'),
     discard: parsed.discard === true,
     approved: text('approved'),
     guide: text('guide'),

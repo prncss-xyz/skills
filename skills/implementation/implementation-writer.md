@@ -48,7 +48,7 @@ Use this template for writing the implementation report:
 - Resources: +<additions> -<deletions>
 - Generated: +<additions> -<deletions>
 
-<binary files by name with their category; omit if none>
+<binary files by name with their category, and the text files excluded from diffs; omit if none>
 
 **Review cycles:** <full review-round count>; limit 4; <pass, fail, or unknown, with evidence; exclude style passes and validation retries>
 

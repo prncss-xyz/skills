@@ -96,7 +96,7 @@ const createReview = (
     write(taskDir, { 'implementation.md': report })
     git(repository, 'add', '--all')
     passes('review-amend')
-    git(repository, 'commit', '--quiet', '--amend', '--no-edit', '--allow-empty')
+    git(repository, 'commit', '--quiet', '--amend', '--message=amended', '--allow-empty')
     const amended = git(repository, 'rev-parse', 'HEAD')
     const [outcome] = passes('review-amend')
     assert.equal(outcome, `the amend is recorded as ${amended}`)

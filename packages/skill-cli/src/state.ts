@@ -80,6 +80,13 @@ export const findSnapshot = (state: TaskState, name: string) => {
   return state.snapshots[name]
 }
 
+export function ensureName(name: string | undefined): asserts name is string {
+  ensure(
+    name !== undefined && /^[a-z0-9][a-z0-9-]*$/.test(name),
+    '--name must be lowercase words joined by -',
+  )
+}
+
 const MERGED = 'merged.txt'
 
 export const closedProblems = (taskDir: string) => [
