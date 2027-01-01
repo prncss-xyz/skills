@@ -25,19 +25,20 @@ pnpm build
 
 Point your harness at this checkout's `skills/` directory (a symlink is fine). The skills call `skills/skill-cli` by absolute path from the target repository. The launcher resolves the shared build in `packages/skill-cli/dist/` without changing the caller's working directory or installing anything. Copying individual skills out of the checkout is not supported.
 
-## Plannotator setup for `plannify`
+## Plannotator setup for `plannify` and `implementation`
 
-`plannify` sends each finished plan to the [Plannotator](https://github.com/backnotprop/plannotator) Inbox, where you approve it or send feedback. It supports Claude Code and pi, and needs:
+`plannify` sends each finished plan to the [Plannotator](https://github.com/backnotprop/plannotator) Inbox, and `implementation` sends each finished change that is not small there as a guided review. You approve or send feedback; approving a change queues it for merging. Both support Claude Code and pi, and need:
 
 - **The Inbox turned on and running**: run `plannotator inbox --open`. An agent whose sandbox makes Plannotator's data folder read-only cannot start a stopped Inbox.
-- **The Inbox published on your tailnet**, to review plans from another device: turn it on in the Inbox's Settings, or set `"inboxTailscale": true` in Plannotator's `config.json`. `plannotator data-dir` prints the folder that holds this file.
+- **For `implementation`, the "Code review" setting turned on**: it is off by default, in the Inbox under Settings → Capabilities. Without it a guided review has no Approve button, so none is sent.
+- **The Inbox published on your tailnet**, to review from another device: turn it on in the Inbox's Settings, or set `"inboxTailscale": true` in Plannotator's `config.json`. `plannotator data-dir` prints the folder that holds this file.
 - **For pi, the Plannotator extension with its Inbox tool enabled**: run `pi install npm:@plannotator/pi-extension`, then turn the tool on in the Inbox's Settings or set `"inboxTool": { "pi": true }` in the same file. Claude Code has the tool by default through the Plannotator plugin.
 
-The tool appears only in sessions started after these changes. Without it, or when the Inbox cannot be reached, `plannify` still saves the plan, leaves it unapproved and says so.
+The tool appears only in sessions started after these changes. Without it, or when the Inbox cannot be reached, `plannify` still saves the plan, leaves it unapproved and says so. In the same cases `implementation` still commits the change and writes its report, and says why no review was sent; you can then mark the task mergeable in Neovim.
 
-Your reply reaches the planning session while it is running. If the session has ended, resume it to have the reply handled.
+Your reply reaches the session that asked while it is running. If the session has ended, resume it to have the reply handled.
 
-`plannify` keeps a copy of the plan under review in `<task-dir>/skills-state/`, which the ignore rule [below](#repository-preconditions-for-implementation) covers.
+`plannify` keeps a copy of the plan under review, and `implementation` the state of its review, in `<task-dir>/skills-state/`, which the ignore rule [below](#repository-preconditions-for-implementation) covers.
 
 ## Repository preconditions for `implementation`
 
@@ -48,7 +49,7 @@ The `implementation` skill assumes the target repository has:
 - **Node 26 or later**, for the script that checks the repository state. Standalone `review` needs it too.
 - **An `AGENTS.md` that names the artifacts directory**, where the project `GLOSSARY.md` lives.
 
-The script keeps persistent internal files, including `checks.json`, its atomic-write scratch file, and Git snapshot objects, under `<task-dir>/skills-state/`. Git snapshot objects live in the `objects/` subdirectory. Standalone `review` uses `<artifacts-dir>/skills-state/objects/`. The scripts never write to a Git directory or create or modify a `.gitignore`.
+The script keeps persistent internal files, including `checks.json`, its atomic-write scratch file, the review requests for the Inbox, and Git objects holding snapshots and the report of the commit under review, under `<task-dir>/skills-state/`. These objects live in the `objects/` subdirectory. Standalone `review` uses `<artifacts-dir>/skills-state/objects/`. The scripts never write to a Git directory or create or modify a `.gitignore`.
 
 If the task or artifacts directory is in a Git repository, add this to that repository's `.gitignore` before running the scripts:
 

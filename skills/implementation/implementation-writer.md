@@ -118,13 +118,13 @@ Assess small-change qualification in every report, including unsuccessful and no
 - The door is two-way.
 - Effects remain within one bounded behavior or component, with no shared-contract changes or required consumer coordination. Justify this judgment with evidence; a low line count alone cannot establish bounded impact.
 - The production lines of the final task diff total at most 1,000 additions plus deletions, as counted by the supplied `lines` output. The other categories are reported but never disqualify a change, nor does the number of files.
-- At most four full review rounds occurred under the workflow's existing count. The separate style pass and validation retries add no rounds. The round count is the sole review-related criterion; previously raised findings do not independently disqualify a change.
+- At most four full review rounds occurred under the workflow's existing count, across the first implementation and every reply loop. The separate style pass and validation retries add no rounds. The round count is the sole review-related criterion; previously raised findings do not independently disqualify a change.
 - The diff adds no dependency to any package manifest. Upgrading or removing existing dependencies, and the lockfile changes that follow, do not disqualify a change.
 - The diff does not change what validation enforces or how strictly: CI pipeline definitions; lint, format, type-check, test runner, or coverage configuration, including rule settings, thresholds, and ignore lists; and inline suppressions such as `eslint-disable` or `@ts-ignore`. Adding or changing tests does not disqualify a change, nor does `@ts-expect-error` used in a test to assert that a type rejects some arguments. When using mutation testing, comments that disable mutants do not disqualify a change.
 
 For Small change, write `yes` only when every criterion is established. Otherwise write `no` followed only by the names of failed or unproven criteria; do not repeat their details or evidence in the verdict. Missing evidence makes a criterion unproven. A script reads this verdict: the report holds exactly one line starting with `**Small change:**`, and a positive one is exactly `**Small change:** yes`. Do not add reviewer severity labels or critical-finding history.
 
-Never create `mergeable.txt`; the workflow creates it once the commit has settled. If the report write fails, do not claim success or a `yes` verdict.
+Never create `mergeable.txt`; the workflow creates it once the commit has settled. When refreshing the report for a fix about to be amended, cover the whole task diff and every loop so far. If the report write fails, do not claim success or a `yes` verdict.
 
 ### Adjacent work
 

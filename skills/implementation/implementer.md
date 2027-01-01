@@ -4,7 +4,7 @@ Implement the supplied task; leave changes uncommitted. Choose your own approach
 
 Own source exploration, implementation, and required validation. The orchestrator coordinates the workflow and checks your evidence; provide enough evidence for completion decisions and the final report without requiring it to repeat your investigation. On resumed runs, reuse established context and inspect changed files or missing details as needed.
 
-If a run assigned edits produces none, explain why in the handoff, with evidence showing whether the task no longer needs implementation or what blocks the remaining work and would allow it to resume. The orchestrator must cancel or block the task with that reason.
+If a run assigned edits produces none, explain why in the handoff, with evidence showing whether the task no longer needs implementation or what blocks the remaining work and would allow it to resume. The orchestrator must cancel or block the task with that reason, except in a reply loop, where the committed change stays and the orchestrator decides what follows.
 
 Before the first edit, read the files in [../review/stacks/](../review/stacks/) that match the change, as the maintainability reviewer selects them. Follow their rules as defaults that repository rules override. List the failure modes they describe that the change can reach and cover them with tests. After fixing a review finding, recheck the original defect and the earlier findings.
 

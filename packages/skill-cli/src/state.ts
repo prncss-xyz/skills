@@ -6,14 +6,36 @@ import { storePath } from './snapshot.ts'
 export const STATE = 'checks.json'
 export const MARKER = 'mergeable.txt'
 type Snapshot = { tree: string; artifacts: Record<string, string | null> }
+
+export type Verdict = 'approved' | 'changes'
+
+/** The reply being handled: its id, then those of its answers and of the replies it replaced. */
+export type Reply = Readonly<{
+  ids: readonly string[]
+  as: Verdict
+  question?: Readonly<{ id: string; approval: boolean }>
+  amend?: Readonly<{ type: 'prepared'; tree: string; report: string }> | Readonly<{ type: 'recorded' }>
+}>
+
+/** The commit under review, and the blob of the report that describes it. */
+export type Review = Readonly<{
+  commit: string
+  report: string
+  judged?: string
+  sent?: Readonly<{ message: string; thread: string; commit: string; verdict?: Verdict }>
+  reply?: Reply
+  handled: readonly string[]
+}>
+
 type TaskState = { repository: string; snapshots: Record<string, Snapshot> } & (
-  | { head?: undefined; baseline?: undefined }
-  | { head: string; baseline: string }
+  | { head?: undefined; baseline?: undefined; review?: undefined }
+  | { head: string; baseline: string; review?: Review }
 )
+export type RecordedState = Extract<TaskState, { head: string }>
 
 const temporary = (name: string) => `${name}.tmp`
 
-const replaceFile = (directory: string, name: string, contents: string, scratchDirectory = directory) => {
+export const replaceFile = (directory: string, name: string, contents: string | Uint8Array, scratchDirectory = directory) => {
   const scratch = join(scratchDirectory, temporary(name))
   try {
     writeFileSync(scratch, contents)
@@ -29,10 +51,14 @@ export const writeState = (taskDir: string, state: TaskState) =>
 export const writeMarker = (taskDir: string, head: string) =>
   replaceFile(taskDir, MARKER, head, storePath(taskDir))
 
-export const readStarted = (taskDir: string, repository: string) => {
+export const readEarlier = (taskDir: string): TaskState | undefined => {
   const path = join(storePath(taskDir), STATE)
-  ensure(existsSync(path), `no ${STATE} in the checks store: run start first`)
-  const state: TaskState = JSON.parse(readFileSync(path, 'utf8'))
+  return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : undefined
+}
+
+export const readStarted = (taskDir: string, repository: string) => {
+  const state = readEarlier(taskDir)
+  ensure(state !== undefined, `no ${STATE} in the checks store: run start first`)
   ensure(
     state.repository === repository,
     `${STATE} belongs to ${state.repository}, not ${repository}`,
@@ -53,6 +79,18 @@ export const findSnapshot = (state: TaskState, name: string) => {
   )
   return state.snapshots[name]
 }
+
+const MERGED = 'merged.txt'
+
+export const closedProblems = (taskDir: string) => [
+  ...(existsSync(join(taskDir, MERGED)) ? [`the task is merged: ${MERGED} exists`] : []),
+  ...(existsSync(join(taskDir, 'cancellation.md'))
+    ? ['the task is cancelled: cancellation.md exists']
+    : []),
+]
+
+export const markedProblems = (taskDir: string) =>
+  existsSync(join(taskDir, MARKER)) ? [`the task is already marked mergeable: ${MARKER} exists`] : []
 
 export const removeMarker = (taskDir: string) => {
   try {

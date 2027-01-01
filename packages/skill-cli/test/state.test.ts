@@ -37,7 +37,7 @@ describe('own files', () => {
         .filter((path) => /skills-state|mergeable\.txt/.test(path)),
       [],
     )
-    assert.equal(run('start').status, PASS)
+    assert.equal(run('start', '--discard').status, PASS)
   })
 
   test('keeps internal state, but not the marker, out of another repository', (t) => {

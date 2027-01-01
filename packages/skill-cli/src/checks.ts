@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, realpathSync, rmSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { parseArgs, type ParseArgsConfig } from 'node:util'
 import { PASS, FAIL, BLOCKED, ensure, show, plural, verdict, errorMessage } from './report.ts'
@@ -15,6 +15,7 @@ import {
 } from './snapshot.ts'
 import {
   MARKER,
+  closedProblems,
   writeMarker,
   writeState,
   readStarted,
@@ -23,21 +24,39 @@ import {
   removeMarker,
 } from './state.ts'
 import { PRODUCTION_LIMIT, countLines } from './lines.ts'
+import { commitProblems, readHead } from './commit.ts'
+import { SMALL, reportProblems } from './implementation-report.ts'
+import {
+  approvalProblems,
+  earlierWork,
+  finishReply,
+  handleReply,
+  openTask,
+  recordAmend,
+  recordQuestion,
+  recordSent,
+  requestReview,
+  restoreReport,
+  reviewStatus,
+  settleApproval,
+} from './review.ts'
 
 const USAGE = `Usage: skill-cli <command> [options], run from inside the target repository.
 
 Exit status: 0 the check passed, 20 it failed, anything else it could not run.
 The first output line repeats it as PASS, FAIL or BLOCKED.
 
-  start     --task-dir <dir>
-            Remove an old ${MARKER}, discard earlier state, list uncommitted paths.
+  start     --task-dir <dir> [--discard]
+            Remove an old ${MARKER}, discard earlier state, list uncommitted paths. Fail, changing
+            nothing, when the task is merged or cancelled, or when the earlier run left a commit or
+            a review, unless --discard is given.
   baseline  --task-dir <dir> [--at-head]
             Record HEAD, the task baseline and the snapshot "start". The baseline is the
             current contents, or those of HEAD with --at-head.
   snapshot  --task-dir <dir> [--name <name> [--artifact <path>]...]
             Print the tree SHA of the current contents. With --name, record the snapshot, and the
             contents of each artifact, under an unused name. Relative artifact paths start at the
-            task dir.
+            task dir. Fail when a change under review is no longer at its recorded commit.
   edits     --task-dir <dir> --since <name>
             Fail when nothing changed since the snapshot, or the task baseline is unchanged.
   paths     --task-dir <dir> --since <name> -- <path>...
@@ -48,8 +67,36 @@ The first output line repeats it as PASS, FAIL or BLOCKED.
   lines     --task-dir <dir>
             Count the lines changed since the task baseline by category. Fail when
             production lines exceed ${PRODUCTION_LIMIT}.
-  mergeable --task-dir <dir>
-            Write ${MARKER} when its conditions hold, else leave none and say why.
+  mergeable --task-dir <dir> [--approved <commit>]
+            Write ${MARKER} when its conditions hold, else say why. The report must rate the
+            change small, or the user must have approved that exact commit. A change sent for
+            review needs --approved.
+
+Review of a change in the Inbox:
+
+  review-request  --task-dir <dir> [--guide <file> [--note <file>]]
+            List the range and the files the guide must cover. With --guide, write the two
+            Inbox requests that send the report and the review. Once written, list them again.
+  review-sent     --task-dir <dir> (--message <id> --thread <id> | --refused)
+            Record the review as sent, which settles the change request it answers. With
+            --refused, record that the Inbox did not take it: the requests are removed.
+  review-reply    --task-dir <dir> --id <id> [--as approved|changes|none] [--review <id>]
+                  [--answers <id>] [--keep-edits]
+            Take up a reply, or resume it. --review is the review its verdict names, --answers
+            the question it answers. Fail when it must not be acted on, and on leftover edits,
+            the report's included, unless --keep-edits is given.
+  review-question --task-dir <dir> --id <id> [--approval]
+            Record a question the reply waits on. With --approval, a yes approves the commit.
+  review-amend    --task-dir <dir>
+            Run before amending, to record the contents and the report that describes them, and
+            after it, to record the commit. Fail when the report was not refreshed. When the
+            commit already holds the contents, record the report and say there is nothing to amend.
+  review-restore  --task-dir <dir>
+            Put back the report of the recorded commit, after discarding edits.
+  review-done     --task-dir <dir> --id <id>
+            Record a reply as handled.
+  review-status   --task-dir <dir>
+            Say where the review stands and what comes next.
 
 Internal state and new git objects go to ${STATE_DIR} in the task dir: nothing is written to a git directory.`
 
@@ -62,7 +109,9 @@ const requireMarkerIgnoredInTarget = (taskDir: string, repository: string) => {
   if (root.stdout.toString().replace(/\n$/, '') === repository) requireIgnored(taskDir, MARKER)
 }
 
-const start = ({ taskDir }: TaskArgs) => {
+const start = ({ taskDir, discard }: TaskArgs & { discard: boolean }) => {
+  const refused = [...closedProblems(taskDir), ...(discard ? [] : earlierWork(taskDir))]
+  if (refused.length > 0) return verdict(refused)
   const problems = removeMarker(taskDir)
   if (problems.length > 0) return verdict(problems)
   requireIgnored(taskDir, `${STATE_DIR}/`)
@@ -103,7 +152,8 @@ const snapshot = ({ taskDir, name, artifact = [] }: TaskArgs & { name?: string; 
     return verdict([], [takeSnapshot(store)])
   }
   ensure(/^[a-z0-9][a-z0-9-]*$/.test(name), '--name must be lowercase words joined by -')
-  const state = readState(taskDir, repository)
+  const { state, problems } = openTask(taskDir)
+  if (state.review !== undefined && problems.length > 0) return verdict(problems)
   if (Object.hasOwn(state.snapshots, name)) {
     return verdict([`snapshot ${name} already exists and was kept: ${state.snapshots[name].tree}`])
   }
@@ -221,39 +271,26 @@ const evidence = ({ taskDir, positionals }: TaskArgs & { positionals: string[] }
   )
 }
 
-const smallChangeProblems = (taskDir: string) => {
-  const report = join(taskDir, 'implementation.md')
-  if (!existsSync(report)) return ['implementation.md is missing']
-  const verdicts = readFileSync(report, 'utf8')
-    .split(/\r?\n/)
-    .filter((line) => /^[\s>*_#-]*small change[*_\s]*:/i.test(line))
-  if (verdicts.length !== 1) {
-    return [`implementation.md has ${plural(verdicts.length, 'Small change line')}, expected 1`]
-  }
-  return verdicts[0] === '**Small change:** yes'
-    ? []
-    : [`the Small change line is not exactly "**Small change:** yes": ${show(verdicts[0])}`]
-}
-
-const mergeable = ({ taskDir }: TaskArgs) => {
-  const stale = removeMarker(taskDir)
-  if (stale.length > 0) return verdict(stale)
-  const repository = findRepository()
-  const state = readState(taskDir, repository)
-  const [head, ...parents] = git(['rev-list', '--parents', '--max-count=1', 'HEAD'], {
-    cwd: repository,
-  }).split(' ')
-  const dirty = uncommittedPaths(repository)
+const mergeable = ({ taskDir, approved }: TaskArgs & { approved?: string }) => {
+  const { repository, state, problems: closed } = openTask(taskDir)
+  const refused = [
+    ...closed,
+    ...(approved === undefined && state.review !== undefined
+      ? ['the change was sent for review: only its approval queues it']
+      : []),
+  ]
+  if (refused.length > 0) return verdict(refused)
   const problems = [
-    ...smallChangeProblems(taskDir),
-    ...(parents.length === 1 && parents[0] === state.head
-      ? []
-      : [`HEAD ${head} is not one commit on top of ${state.head}`]),
-    ...(dirty.length === 0 ? [] : [`working tree is dirty: ${dirty.map(show).join(', ')}`]),
+    ...(approved === undefined
+      ? [...removeMarker(taskDir), ...reportProblems(taskDir, SMALL)]
+      : approvalProblems(taskDir, approved)),
+    ...commitProblems(repository, state.head),
   ]
   if (problems.length > 0) return verdict(problems)
   requireMarkerIgnoredInTarget(taskDir, repository)
+  const { head } = readHead(repository)
   writeMarker(taskDir, head)
+  if (approved !== undefined) settleApproval(taskDir, state)
   return verdict([], [head])
 }
 
@@ -261,7 +298,7 @@ const taskDirOption = { 'task-dir': { type: 'string' } } as const
 const sinceOption = { since: { type: 'string' } } as const
 
 const COMMANDS = {
-  start: { run: start, options: taskDirOption },
+  start: { run: start, options: { ...taskDirOption, discard: { type: 'boolean' } } },
   baseline: {
     run: baseline,
     options: { ...taskDirOption, 'at-head': { type: 'boolean' } },
@@ -289,7 +326,39 @@ const COMMANDS = {
     allowPositionals: true,
   },
   lines: { run: countLines, options: taskDirOption },
-  mergeable: { run: mergeable, options: taskDirOption },
+  mergeable: { run: mergeable, options: { ...taskDirOption, approved: { type: 'string' } } },
+  'review-request': {
+    run: requestReview,
+    options: { ...taskDirOption, guide: { type: 'string' }, note: { type: 'string' } },
+  },
+  'review-sent': {
+    run: recordSent,
+    options: {
+      ...taskDirOption,
+      message: { type: 'string' },
+      thread: { type: 'string' },
+      refused: { type: 'boolean' },
+    },
+  },
+  'review-reply': {
+    run: handleReply,
+    options: {
+      ...taskDirOption,
+      id: { type: 'string' },
+      as: { type: 'string' },
+      review: { type: 'string' },
+      answers: { type: 'string' },
+      'keep-edits': { type: 'boolean' },
+    },
+  },
+  'review-question': {
+    run: recordQuestion,
+    options: { ...taskDirOption, id: { type: 'string' }, approval: { type: 'boolean' } },
+  },
+  'review-amend': { run: recordAmend, options: taskDirOption },
+  'review-restore': { run: restoreReport, options: taskDirOption },
+  'review-done': { run: finishReply, options: { ...taskDirOption, id: { type: 'string' } } },
+  'review-status': { run: reviewStatus, options: taskDirOption },
 } as const satisfies Record<string, { run: unknown; options: ParseArgsConfig['options']; allowPositionals?: boolean }>
 
 const runCommand = (command: string, args: string[]) => {
@@ -299,17 +368,34 @@ const runCommand = (command: string, args: string[]) => {
   const allowPositionals = 'allowPositionals' in config && config.allowPositionals
   const { values, positionals } = parseArgs({ args, options, allowPositionals })
   const parsed: Record<string, unknown> = values
-  const { 'task-dir': taskDir, 'at-head': atHead, artifact, name, since } = parsed
+  const { 'task-dir': taskDir, artifact } = parsed
+  const text = (option: string) => {
+    const value = parsed[option]
+    return typeof value === 'string' ? value : undefined
+  }
   ensure(typeof taskDir === 'string', '--task-dir is required')
   return run({
     taskDir: realpathSync(taskDir),
     positionals,
-    'at-head': atHead === true,
+    'at-head': parsed['at-head'] === true,
     artifact: Array.isArray(artifact) && artifact.every((path) => typeof path === 'string')
       ? artifact
       : undefined,
-    name: typeof name === 'string' ? name : undefined,
-    since: typeof since === 'string' ? since : undefined,
+    name: text('name'),
+    since: text('since'),
+    discard: parsed.discard === true,
+    approved: text('approved'),
+    guide: text('guide'),
+    note: text('note'),
+    message: text('message'),
+    thread: text('thread'),
+    refused: parsed.refused === true,
+    id: text('id'),
+    as: text('as'),
+    review: text('review'),
+    answers: text('answers'),
+    keepEdits: parsed['keep-edits'] === true,
+    approval: parsed.approval === true,
   })
 }
 
