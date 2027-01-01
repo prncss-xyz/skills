@@ -5,7 +5,7 @@ description: Create, block, cancel, or unblock artifact tasks shown in the neopl
 
 Manage tasks in the artifacts tree. A task is a directory containing `task.md`, and its state lives in the files inside; the neoplane task panel watches the tree and picks changes up on its own, so writing the files is the whole job. Steps create git branches and worktrees when a task runs, so leave git untouched.
 
-The artifacts root is `~/projects/notes/main/dev/artifacts`. Tasks for a project live under `<root>/<project>/`, where `<project>` is the directory name directly under `~/projects` (for `~/projects/nvim/main` it is `nvim`). Related tasks can be grouped in subdirectories (for example `<root>/utils-mono/stores/`).
+The artifacts root is `~/projects/artifacts/main`. Tasks for a project live under `<root>/<project>/`, where `<project>` is the directory name directly under `~/projects` (for `~/projects/nvim/main` it is `nvim`). Related tasks can be grouped in subdirectories (for example `<root>/utils-mono/stores/`).
 
 A task's branch comes from its path below the project: a hash of its parent directories plus a slug of its title without the number prefix. A task directly under `<root>/<project>/` has no parent directory, so it belongs to the default branch and steps that fork (`fork = "fork"` or `"required"` in `steps`, such as `implementation`) are unavailable on it. A task that will run such steps sits at least one group directory deep, for example `<root>/<project>/misc/<name>/`. Renaming the task, or moving or renaming a directory above it, changes its branch; changing only its number does not.
 
@@ -63,7 +63,7 @@ A `task.md` with a description looks like this:
 status: deferred
 depth: 1
 dependencies:
-  - ~/projects/notes/main/dev/artifacts/nvim/parsing/01 feat parser/task.md
+  - ~/projects/artifacts/main/nvim/parsing/01 feat parser/task.md
 ---
 
 # Outcome stated in one line
@@ -79,7 +79,7 @@ Readiness: needs planning, the error format is undecided
 - `depth`: how many deferrals lead to a task. Write it when creating a deferred task: the current task's `depth` plus one. The current task is the one you are working on; read `depth` from its task file's frontmatter, counting a missing or empty field, or no current task, as `0`. Leave it out of other new tasks, and keep an existing task's `depth` unchanged when its status changes.
 - `type`: the commit type of a `todo` task, one of the prefixes under Name; a missing or unrecognised value means `feat`. Write it when a `todo` task will commit as something other than `feat`; otherwise leave it out. It is read only for `todo` titles and only from `task.md`, and leaves the branch name unchanged.
 - `isolate`: `isolate: true` keeps auto mode from ever starting the task's implementation, so the user starts it by hand when nothing else is loading the machine. Write it when the work depends on undisturbed timing, such as profiling, benchmarking, or fixing flaky tests, or is itself CPU-intensive enough to disturb other work, such as fuzzing or mutation testing; otherwise leave it out. It is not a block: the task keeps its own status. It goes in `task.md`, even when the description is in `plan.md`.
-- `dependencies`: tasks that must reach `done` first. While one is not done, a task whose status is before `blocked` is shown as `blocked`. Each entry is the path of the dependency's task file, written as `./…` (relative to the task's own `<name>/` directory; `..` is not allowed, so it reaches only subtasks), `~/…`, an absolute path, or a path relative to `~/projects/notes/main` (for example `dev/artifacts/nvim/feat x/task.md`). To depend on a sibling task, use the `~/` form. Cycles show up as `ERROR:CIRCULAR DEPENENCIES`.
+- `dependencies`: tasks that must reach `done` first. While one is not done, a task whose status is before `blocked` is shown as `blocked`. Each entry is the path of the dependency's task file, written as `./…` (relative to the task's own `<name>/` directory; `..` is not allowed, so it reaches only subtasks), `~/…`, an absolute path, or a path relative to `~/projects/artifacts/main` (for example `nvim/misc/feat x/task.md`). To depend on a sibling task, use the `~/` form. Cycles show up as `ERROR:CIRCULAR DEPENENCIES`.
 
 ## Block
 
